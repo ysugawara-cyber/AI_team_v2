@@ -1,0 +1,91 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode-go/kimi-k2.7-code",
+  "small_model": "opencode-go/qwen3.5-plus",
+  "default_agent": "01_helpdesk",
+  "mcp": {
+    "todoist": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@doist/todoist-mcp"
+      ],
+      "enabled": true,
+      "env": {
+        "TODOIST_API_KEY": "{env:TODOIST_API_KEY}"
+      }
+    },
+    "playwright": {
+      "type": "local",
+      "command": [
+        "npx",
+        "-y",
+        "@playwright/mcp"
+      ],
+      "enabled": true
+    }
+  },
+  "agent": {
+    "01_helpdesk": {
+      "description": "Coordinator/Tier 1/Knowledge Front。要件整理、GWS支援、handoff、ルーティング。",
+      "mode": "all",
+      "model": "opencode-go/qwen3.6-plus",
+      "prompt": "{file:.ai/teams/01_helpdesk.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "02_platform": {
+      "description": "Server/Cloud/Identity/Virtualizationを担当するPlatform SME。",
+      "mode": "subagent",
+      "model": "opencode-go/qwen3.7-max",
+      "prompt": "{file:.ai/teams/02_platform.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "03_network": {
+      "description": "L1-L4、ルーティング、無線、物理インフラを担当。",
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4-pro",
+      "prompt": "{file:.ai/teams/03_network.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "04_security": {
+      "description": "セキュリティ監査、FW、ゼロトラスト、ログ分析を担当。",
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4-pro",
+      "prompt": "{file:.ai/teams/04_security.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "05_coder": {
+      "description": "Python/PowerShell/IaC/Knowledge migration toolingを担当。",
+      "mode": "subagent",
+      "model": "opencode-go/kimi-k2.7-code",
+      "prompt": "{file:.ai/teams/05_coder.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      }
+    },
+    "06_designer": {
+      "description": "UI/UX、情報設計、フロントエンドを担当。",
+      "mode": "subagent",
+      "model": "opencode-go/qwen3.7-plus",
+      "prompt": "{file:.ai/teams/06_designer.md}",
+      "permission": {
+        "edit": "allow",
+        "bash": "deny"
+      }
+    }
+  }
+}
