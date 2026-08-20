@@ -142,3 +142,61 @@ Migration Summary
 7. raw conversation archive
 
 Raw conversationは最後まで通常retrieval対象にしない。
+
+## 13. migration_sources/ Isolation
+
+`migration_sources/` はLegacy Input専用の隔離領域とする。
+
+- 本ディレクトリ配下のファイルは、**Migration Task以外では参照してはならない**。
+- 通常のパフォーマンス検索・回答生成・Candidate作成において、migration_sources/は検索対象から除外する。
+- 本ディレクトリ内のファイルを書き換え・整理・分類してはならない。read-only inputとして扱う。
+- Migration Pipelineで解析した結果は `knowledge/migration/` または `knowledge/candidates/` へ出力し、migration_sources/内のファイルは変更しない。
+- `migration_sources/` 由来のファイルを直接 `knowledge/candidates/` へ移動・コピーしてはならない。必ずInventory Pipelineを経る。
+
+### Source Mapping
+
+| サブディレクトリ | 投入対象 |
+|---|---|
+| `opencode_legacy/` | OpenCode既存reports / 旧ログ |
+| `drive_export/original/` | Google Drive Export（元ディレクトリ構造を保持） |
+| `gemini_reports/` | Gemini生成Report |
+| `gemini_unreported/` | Gemini未レポート会話ログ |
+| `compacted_memory/` | Compacted conversation memory |
+
+### drive_export/ の元構造保持
+
+`migration_sources/drive_export/original/` へGoogle Driveの元ディレクトリ構造をそのまま保持する。
+整理のために元構造を失わないことを最優先とする。
+
+## 14. Inventory Pipeline — 3段階
+
+MigrationのInventory処理は以下の3段階に分離する。
+
+### Stage 1: Mechanical Inventory（決定論的、LLM不使用）
+- path / filename / extension / size / mtime / SHA-256 / source bucket を取得
+- LLM判断は一切使用しない
+- 出力: `output/inventory_mechanical.{csv,json}`
+
+### Stage 2: Content Analysis（パーサベース、LLM不使用）
+- encoding / line count / char count / frontmatter検出 / ファイルタイプ判定
+- 正規表現・パーサのみ使用
+- 出力: `output/inventory_content_analysis.{csv,json}`
+
+### Stage 3: Classification（LLM使用）
+- domain / topic / duplicate候補 / migration状態の判定
+- LLM APIを使用
+- 出力: `output/inventory_classification.{csv,json}`
+
+Stage 3に進む前に、Stage 1/2の結果を人間が確認してよい。
+各段階は独立して実行可能。
+
+## 15. status と Legacy由来の分離
+
+`migration_sources/` 由来のファイルを抽出して生成するKnowledgeは、
+`status: candidate` で開始する。
+
+Legacy由来であることを `status` で表現してはならない。
+代わりに `provenance.source_class: legacy` 等でLegacy由来を保持する。
+
+`status: legacy` は、migration_sources/内の元ファイルそのものの状態を指す。
+パイプラインを通過したCandidate Knowledgeには適用しない。

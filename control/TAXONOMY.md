@@ -112,3 +112,21 @@ topicは自由語彙だが、既存語を優先して再利用する。
 - `90_ARCHIVE`
 
 技術分野ごとの深いフォルダ階層は原則作らない。
+
+## provenance.source_class
+
+Knowledgeがどこから来たかを追跡するための属性。
+statusとは独立して管理する。
+
+- `canonical_source` — Canonical Knowledgeから派生
+- `candidate` — 新規作成されたCandidate
+- `legacy` — migration_sources/ 由来（旧Knowledge・旧会話）
+- `conversation` — 現在の会話から抽出
+- `migration` — Migration Pipeline経由
+
+`migration_sources/` 由来のKnowledgeは `source_class: legacy` とし、
+`status: candidate` で開始する。
+
+status と source_class を混同してはならない。
+- `status` はKnowledgeのライフサイクル状態
+- `source_class` は情報の出所クラス

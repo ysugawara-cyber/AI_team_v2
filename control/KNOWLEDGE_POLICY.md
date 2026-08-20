@@ -136,3 +136,23 @@ IPアドレス、ホスト名、ユーザー名等は業務上必要な場合に
 内容には有用な技術情報が含まれる一方、元記録が古い場合や複数時点の判断が混在するため、現在状態の断定根拠として単独使用しない。
 
 Legacyから有用な情報を発見した場合は、新しいCandidate Knowledgeとして抽出し、検証・レビュー後にCanonicalへ昇格する。
+
+## 11. migration_sources/ Boundary
+
+`migration_sources/` 配下の情報は、上記優先順位の外に位置する。
+通常retrievalでは検索対象とせず、明示的なMigration Taskでのみ参照してよい。
+
+Migration Taskにおいて取得された情報を、そのまま現在案件のKnowledgeとして扱ってはならない。
+必ずInventory Pipeline（Mechanical → Content Analysis → Classification）を経て、
+`status: candidate` のKnowledge Candidateとして抽出する。
+
+`migration_sources/` は通常の回答・検索対象から完全に除外する。
+
+## 12. status と provenance.source_class の分離
+
+Knowledgeの `status` と、その情報がLegacy由来であることは別軸で管理する。
+
+- `status` はKnowledgeのライフサイクル状態（candidate / canonical / superseded 等）を示す。
+- `migration_sources/` 由来のKnowledgeも、抽出後は `status: candidate` で開始する。
+- Legacy由来であることを示すには `provenance.source_class: legacy` を使用する。
+- `status: legacy` は migration_sources/ 内の元ファイルそのものの状態を指し、パイプライン通過後のCandidateには適用しない。
