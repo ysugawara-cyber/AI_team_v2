@@ -200,3 +200,118 @@ Legacy由来であることを `status` で表現してはならない。
 
 `status: legacy` は、migration_sources/内の元ファイルそのものの状態を指す。
 パイプラインを通過したCandidate Knowledgeには適用しない。
+
+## 16. Source Import Policy
+
+### COPY ONLY
+
+Legacy原本は `migration_sources/` へ **COPY ONLY** で投入する。
+
+- 元ファイルの移動・削除・リネームは行わない。
+- 投入後の `migration_sources/` 内でファイル名の変更・編集・整形は行わない。
+- `migration_sources/` はread-only input領域であり、整理・分類はInventory Pipelineの結果としてのみ行う。
+- `shutil.copy2` を使用し、可能ならmtimeを保持する。
+
+### Import Batch
+
+各ImportはBatch単位で管理する。
+
+- Batch ID: `batch_YYYYMMDD_HHMMSS` または明示的に指定
+- Import Manifest: `output/import_manifest_<batch_id>.json`
+- Manifestには各ファイルのrelative_path, filename, size, mtime, sha256, source_path, import_datetime, batch_idを記録
+
+### Import Verification
+
+Import後、Mechanical Inventoryを再実行し、ファイル欠落・破損がないことを確認する。
+
+## 17. Provenance Tracking
+
+### Mechanical Inventoryによる追跡項目
+
+Stage 1 (Mechanical Inventory) は以下を決定論的に取得する:
+
+| 項目 | 説明 |
+|---|---|
+| `relative_path` | migration_sources/ からの相対パス |
+| `filename` | ファイル名 |
+| `extension` | 拡張子 |
+| `size_bytes` | ファイルサイズ |
+| `mtime_iso` | 最終更新日時 (ISO 8601) |
+| `sha256` | SHA-256ハッシュ |
+| `source_bucket` | opencode_legacy / drive_export / gemini_reports / gemini_unreported / compacted_memory |
+| `original_drive_path` | Google Drive exportの場合の元パス（保持時） |
+| `import_datetime` | 投入日時 |
+| `import_batch` | バッチID |
+
+### Knowledge CandidateへのProvenance埋め込み
+
+Inventory Pipelineで生成されたCandidate Knowledgeのfrontmatterには以下を含める:
+
+```yaml
+provenance:
+  source_class: legacy
+  source_bucket: <bucket名>
+  source_path: <migration_sources/からの相対パス>
+  source_sha256: <ハッシュ>
+  source_mtime: <元mtime>
+  import_datetime: <投入日時>
+  import_batch: <バッチID>
+```
+
+## 18. Confidential Data Handling
+
+### Git混入防止
+
+- `.gitignore` により `migration_sources/` の実データはGit管理外とする。
+- Raw Inventory出力、secrets scan結果、Import ManifestはGit対象外とする。
+- 機密拡張子（*.pem, *.key, *.env, *.p12等）は追加でブロック。
+
+### Secret と Sensitive Indicator の分離
+
+| カテゴリ | 例 | 扱い |
+|---|---|---|
+| **Secret** | API key, token, private key, password | 自動検出・警告・redact対象 |
+| **Sensitive Indicator** | email, IP address, hostname, internal URL | 検出のみ・自動redactしない |
+
+### Migration Pipelineでの扱い
+
+- `migration_sources/` 内のSecretは、Candidate Knowledgeへそのままコピーしない。
+- Secretを検出した場合は `[REDACTED]` に置換し、参照のみを記録。
+- Sensitive Indicatorは自動redactしない。文脈により判断する。
+- migration logにSecretそのものを残さない。
+
+### Raw Output vs Sanitized Output
+
+| 出力タイプ | 保存先 | Git管理 | 内容 |
+|---|---|---|---|
+| Raw Inventory | `output/inventory_*` | ❌ | 完全なスキャン結果 |
+| Raw Secrets Scan | `output/secrets_scan_raw.*` | ❌ | 検出結果（値はマスク） |
+| Raw Import Manifest | `output/import_manifest_*.json` | ❌ | Import完全記録 |
+| Migration Summary | `knowledge/migration/summary_*.md` | ✅ | サニタイズ済み要約 |
+| Review Required | `knowledge/migration/review_*.md` | ✅ | レビュー必要項目 |
+| Duplicate Report | `knowledge/migration/duplicates_*.md` | ✅ | 重複報告 |
+
+## 19. Import Phases
+
+Phase 4.1 Source Importは段階的に実施する。
+
+### Phase 4.1a — OpenCode Legacy (最初)
+
+- `migration_sources/opencode_legacy/` のみを対象
+- 旧OpenCode環境のsource rootを `--source-root` で明示的に指定
+- 他bucket（drive_export / gemini_* / compacted_memory）は未投入
+
+### Phase 4.1b — Google Drive Export (次回以降)
+
+- `migration_sources/drive_export/original/` へDrive構造を保持
+- Drive APIまたは手動exportで取得
+
+### Phase 4.1c — Gemini Reports / Unreported (次回以降)
+
+- Gemini生成のReport、未レポート会話ログ
+
+### Phase 4.1d — Compacted Memory (最終)
+
+- 過去会話compaction
+
+各Phase完了時にInventory再実行し、Source Import Recordを更新する。

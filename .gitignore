@@ -1,0 +1,53 @@
+# --- Legacy Source Data (COPY ONLY, Git管理外) ---
+migration_sources/opencode_legacy/*
+!migration_sources/opencode_legacy/.gitkeep
+migration_sources/drive_export/*
+!migration_sources/drive_export/.gitkeep
+migration_sources/drive_export/original/**
+migration_sources/gemini_reports/*
+!migration_sources/gemini_reports/.gitkeep
+migration_sources/gemini_unreported/*
+!migration_sources/gemini_unreported/.gitkeep
+migration_sources/compacted_memory/*
+!migration_sources/compacted_memory/.gitkeep
+
+# --- Inventory Raw Output (再生成可能、Git対象外) ---
+output/inventory_mechanical.csv
+output/inventory_mechanical.json
+output/inventory_content_analysis.csv
+output/inventory_content_analysis.json
+output/inventory_classification.csv
+output/inventory_classification.json
+
+# --- Secrets Scan Raw Output (Git対象外) ---
+output/secrets_scan_raw.csv
+output/secrets_scan_raw.json
+
+# --- Import Manifest Raw (Git対象外) ---
+output/import_manifest_*.json
+
+# --- Secret Files ---
+*.env
+.env.*
+.env
+*.pem
+*.key
+*.pfx
+*.p12
+*.jks
+
+# --- OS/Editor ---
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
+
+# --- Python ---
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
