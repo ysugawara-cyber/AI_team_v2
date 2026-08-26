@@ -156,3 +156,67 @@ Knowledgeの `status` と、その情報がLegacy由来であることは別軸�
 - `migration_sources/` 由来のKnowledgeも、抽出後は `status: candidate` で開始する。
 - Legacy由来であることを示すには `provenance.source_class: legacy` を使用する。
 - `status: legacy` は migration_sources/ 内の元ファイルそのものの状態を指し、パイプライン通過後のCandidateには適用しない。
+
+## 13. Organizational Knowledge Model
+
+Knowledgeは個人用途だけでなく、担当者交代・複数スタッフ・複数チーム・複数組織単位でも利用可能な組織資産として扱う。
+
+### Role-Based Ownership
+
+所有者・レビュアーは個人名ではなくRoleで管理する。
+例: `platform-engineer`, `network-engineer`, `security-reviewer`。
+`owning_unit` は組織単位（情報センター、総務課、学生課、図書館等）を指す。
+
+### Access Metadata Isolation
+
+`access` ブロックのmetadataは実ACL（アクセス制御）ではない。
+実際の認可はAgentGate / Runtime / IdP / Storage Policy等で強制する。
+Knowledge metadataは分類・タグ付け情報としてのみ機能し、認可の強制機能を持たない。
+
+### Approval Separation
+
+`approval` は `ownership` から分離する。
+- `approved_by_role` — 承認責任Role（責任モデル）
+- `approved_by_actor` — 承認Actor（監査証跡）。namespace形式: `human:<id>` / `service:<id>` / `agent:<id>`
+- **Canonical昇格は `human:*` Actorのみが許可される。** Persona/Agent単独によるCanonical昇格は禁止する。
+
+### Classification Basis and Confidence
+
+各属性の値について、それがどのように決定されたかを `classification_basis` で追跡する。
+- `explicit` — 原文/frontmatterに明記
+- `verified` — Human Reviewにより確認済み
+- `assigned` — Policy/Conventionにより自動付与
+- `inferred` — AIが内容から推定
+- `unknown` — 判定不能
+
+`confidence`（0.0〜1.0）は分類の確信度であり、**情報の真実性・正確性を表すものではない**。
+`confidence: 0.95` は「AIが95%の確信で分類した」ことを意味し、「情報が95%正しい」ことを意味しない。
+
+### Legacy Migration Default
+
+Legacy Migration時の `lifecycle.current_validity` 初期値は原則 `unknown` とする。
+AI推論のみで `valid` に昇格させてはならない。Human Reviewまたは実環境検証が必要。
+
+### Single Source of Truth for Status
+
+`lifecycle.status` は存在しない。既存top-level `status` を唯一の正とする。
+`lifecycle.current_validity` はstatusとは独立な有効性情報である。
+
+### Credential Handling
+
+`credential_ref` は参照IDのみを許可する（例: `cred:nutanix-admin`）。
+Credentialの実値はKnowledgeに保存しない。
+
+### Core and Domain-specific Taxonomy
+
+Core Schemaは特定部署・IT領域に依存しない。
+実語彙は `control/taxonomy/` 下のDomain-specific Taxonomyで管理する。
+Domain IDは `information-technology/network` のようなnamespace形式を基本とする。
+
+### Dependency Model
+
+`dependencies` は以下のtypeへ将来拡張可能:
+- `knowledge` — 別のKnowledge文書
+- `internal` — 社内システム・内部リソース
+- `external` — ベンダードキュメント・公開API・外部情報
+- `operational` — 実行環境・監視システム・インフラリソース

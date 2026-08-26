@@ -1,249 +1,83 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Stage 3: LLM-based classification for content-analysed inventory records.
+"""Stage 3: Classification — LLM-based metadata inference.
 
-Requires an OpenAI-compatible chat-completion endpoint. API credentials are read
-from environment variables; actual execution happens only when this script is run.
+Reads content analysis results, infers organizational knowledge attributes,
+and outputs classification records with basis/confidence tracking.
+
+LLM API usage: Yes (configurable via env vars).
 """
+
 import argparse
 import csv
 import json
 import os
 import re
 import sys
-import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
-
-DEFAULT_TAXONOMY_PATH = "control/TAXONOMY.md"
-DEFAULT_API_BASE = "https://api.openai.com/v1"
-DEFAULT_MODEL = "gpt-4o-mini"
-DEFAULT_TIMEOUT = 60
-DEFAULT_DELAY = 0.5
-DEFAULT_MAX_CONTENT_LENGTH = 4_000
-
-DEFAULT_DOMAINS = [
-    "network", "infrastructure", "security", "endpoint", "identity", "cloud",
-    "application", "corporate-it", "ai", "operations", "procurement",
-    "education", "other",
-]
-DEFAULT_TYPES = [
-    "troubleshooting", "procedure", "architecture", "investigation", "decision",
-    "reference", "report", "project-record", "handoff",
-]
-DEFAULT_STATUSES = [
-    "draft", "candidate", "canonical", "superseded", "legacy", "archived",
-]
-DEFAULT_TOPICS = [
-    "nutanix", "lvm", "unifi", "fortigate", "netbox", "postfix",
-    "google-workspace", "intune", "dns", "vlan", "zero-trust", "backup",
-    "automation",
-]
 
 
-def parse_args():
-    parser = argparse.ArgumentParser(
-        description="Classify inventory records using an LLM (CSV + JSON)."
-    )
-    parser.add_argument(
-        "--input",
-        default="output/inventory_content_analysis.json",
-        help="Content analysis JSON to read (default: output/inventory_content_analysis.json)",
-    )
-    parser.add_argument(
-        "--output-dir",
-        default="output",
-        help="Directory for output files (default: output)",
-    )
-    parser.add_argument(
-        "--taxonomy",
-        default=DEFAULT_TAXONOMY_PATH,
-        help=f"Path to TAXONOMY.md (default: {DEFAULT_TAXONOMY_PATH})",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Build prompts only; do not call the LLM API",
-    )
-    parser.add_argument(
-        "--max-files",
-        type=int,
-        default=0,
-        help="Limit classification to the first N files (0 = unlimited)",
-    )
-    parser.add_argument(
-        "--api-base",
-        default=None,
-        help="OpenAI-compatible API base URL (env: LLM_API_BASE)",
-    )
-    parser.add_argument(
-        "--model",
-        default=None,
-        help="Model name (env: LLM_MODEL)",
-    )
-    parser.add_argument(
-        "--request-timeout",
-        type=int,
-        default=DEFAULT_TIMEOUT,
-        help=f"HTTP request timeout in seconds (default: {DEFAULT_TIMEOUT})",
-    )
-    parser.add_argument(
-        "--delay",
-        type=float,
-        default=DEFAULT_DELAY,
-        help=f"Seconds to sleep between API calls (default: {DEFAULT_DELAY})",
-    )
-    parser.add_argument(
-        "--max-content-length",
-        type=int,
-        default=DEFAULT_MAX_CONTENT_LENGTH,
-        help=f"Maximum content preview chars sent to the LLM (default: {DEFAULT_MAX_CONTENT_LENGTH})",
-    )
-    return parser.parse_args()
+# ============================================================================
+# Core Taxonomy (deployment-independent)
+# ============================================================================
+
+VALID_TYPES = {
+    "troubleshooting", "procedure", "runbook", "architecture",
+    "investigation", "decision", "reference", "report",
+    "project-record", "handoff", "explanation",
+}
+
+VALID_VISIBILITY = {"public", "organization", "team", "restricted"}
+VALID_DATA_CLASS = {"public", "business", "confidential", "secret"}
+VALID_PORTABILITY = {"generic", "organization_specific", "unit_specific",
+                     "system_specific", "non_portable"}
+VALID_AUDIENCE = {"technical", "mixed", "non-technical", "executive"}
+VALID_VALIDITY = {"unknown", "valid", "review-needed", "superseded", "expired"}
+VALID_REVIEW_CYCLE = {"monthly", "quarterly", "annually", "on-change", "none"}
+VALID_BASIS = {"explicit", "verified", "assigned", "inferred", "unknown"}
+VALID_DEP_TYPE = {"knowledge", "internal", "external", "operational"}
+VALID_DEP_RELATION = {"prerequisite", "related", "supersedes", "alternative"}
+VALID_BLOCKER_TYPE = {"missing_credentials", "missing_access",
+                      "unverified_dependency", "pending_review", "other"}
+VALID_BLOCKER_STATUS = {"pending", "in-progress", "resolved", "accepted-risk"}
+
+DEFAULT_VISIBILITY = "organization"
+DEFAULT_DATA_CLASS = "business"
+DEFAULT_PORTABILITY = "organization_specific"
+DEFAULT_AUDIENCE = "technical"
 
 
-def parse_taxonomy(path: Path) -> Dict[str, List[str]]:
-    """Parse domain/type/status/topic lists from the canonical TAXONOMY.md."""
-    taxonomy = {
-        "domains": list(DEFAULT_DOMAINS),
-        "types": list(DEFAULT_TYPES),
-        "statuses": list(DEFAULT_STATUSES),
-        "topics": list(DEFAULT_TOPICS),
-    }
+# ============================================================================
+# LLM API client (standard library only)
+# ============================================================================
 
-    if not path.is_file():
-        print(
-            f"Warning: taxonomy file not found: {path}; using built-in defaults",
-            file=sys.stderr,
+def call_llm(prompt: str) -> str:
+    """Call LLM API via OpenAI-compatible endpoint."""
+    api_key = os.environ.get("LLM_API_KEY", "")
+    api_base = os.environ.get("LLM_API_BASE", "https://api.openai.com/v1")
+    model = os.environ.get("LLM_MODEL", "gpt-4o-mini")
+
+    if not api_key:
+        raise RuntimeError(
+            "LLM_API_KEY environment variable is not set. "
+            "Set it or use --dry-run."
         )
-        return taxonomy
 
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError as exc:
-        print(
-            f"Warning: cannot read taxonomy file {path}: {exc}; using defaults",
-            file=sys.stderr,
-        )
-        return taxonomy
+    api_base = api_base.rstrip("/")
+    url = f"{api_base}/chat/completions"
 
-    current_section: Optional[str] = None
-    for raw_line in text.splitlines():
-        line = raw_line.rstrip()
-        if line.startswith("## "):
-            current_section = line[3:].strip().lower()
-            continue
-
-        if current_section in ("domain", "type", "status") and line.strip().startswith("- `"):
-            value = line.strip().split("`")[1].strip()
-            key = "statuses" if current_section == "status" else current_section + "s"
-            if value and value not in taxonomy[key]:
-                taxonomy[key].append(value)
-
-        if current_section == "topic" and line.strip().startswith("- `"):
-            value = line.strip().split("`")[1].strip()
-            if value and value not in taxonomy["topics"]:
-                taxonomy["topics"].append(value)
-
-    return taxonomy
-
-
-def load_inventory(input_path: Path) -> List[Dict[str, Any]]:
-    with open(input_path, "r", encoding="utf-8") as fh:
-        data = json.load(fh)
-
-    if isinstance(data, list):
-        return data
-    if isinstance(data, dict) and "records" in data:
-        return data["records"]
-
-    raise ValueError("Input JSON must be a list of records or an object with a 'records' key.")
-
-
-def build_title_duplicates(records: List[Dict[str, Any]]) -> Dict[str, List[str]]:
-    """Group records by normalized frontmatter_title for duplicate candidate detection."""
-    groups: Dict[str, List[str]] = {}
-    for record in records:
-        title = (record.get("frontmatter_title") or "").strip().lower()
-        if not title:
-            continue
-        groups.setdefault(title, []).append(record.get("relative_path", ""))
-    return {title: paths for title, paths in groups.items() if len(paths) > 1}
-
-
-def build_prompt(
-    record: Dict[str, Any],
-    taxonomy: Dict[str, List[str]],
-    duplicates: List[str],
-    max_content_length: int = DEFAULT_MAX_CONTENT_LENGTH,
-) -> str:
-    title = record.get("frontmatter_title") or ""
-    preview = (record.get("content_preview") or "")[:max_content_length]
-
-    duplicate_text = "なし"
-    if duplicates:
-        duplicate_text = ", ".join(duplicates)
-
-    return f"""あなたはKnowledge Migration分類器です。以下のTAXONOMYに厳密に従ってファイルを分類してください。
-
-## domain（複数可）
-{', '.join(taxonomy['domains'])}
-
-## type（単一）
-{', '.join(taxonomy['types'])}
-
-## migration_status（単一）
-{', '.join(taxonomy['statuses'])}
-
-## 分類対象ファイル
-- relative_path: {record.get('relative_path', '')}
-- source_bucket: {record.get('source_bucket', '')}
-- file_type: {record.get('file_type', '')}
-- frontmatter_title: {title}
-- frontmatter_status: {record.get('frontmatter_status', '')}
-- frontmatter_tags: {record.get('frontmatter_tags', '')}
-- 同一名称候補: {duplicate_text}
-
-## content_preview（先頭{max_content_length}文字）
-{preview}
-
----
-上記に基づき、以下のJSONオブジェクトのみを返答してください。マークダウン装飾は不要です。
-{{
-  "domain": ["ドメインを1つ以上選択"],
-  "type": "typeを1つ選択",
-  "topics": ["topic候補を0個以上"],
-  "duplicate_candidate_relative_paths": ["重複候補のrelative_pathを0個以上"],
-  "migration_status": "statusを1つ選択",
-  "confidence": "low|medium|high",
-  "reasoning": "日本語で簡潔な理由"
-}}
-"""
-
-
-def call_llm(
-    prompt: str,
-    api_base: str,
-    api_key: str,
-    model: str,
-    timeout: int,
-) -> Dict[str, Any]:
-    url = f"{api_base.rstrip('/')}/chat/completions"
-    payload = {
+    payload = json.dumps({
         "model": model,
-        "messages": [
-            {"role": "system", "content": "You classify knowledge migration records."},
-            {"role": "user", "content": prompt},
-        ],
+        "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.1,
-    }
-    data = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(
+        "max_tokens": 4096,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
         url,
-        data=data,
+        data=payload,
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
@@ -251,264 +85,325 @@ def call_llm(
         method="POST",
     )
 
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            response_body = response.read().decode("utf-8")
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {exc.code}: {body}") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"Request failed: {exc.reason}") from exc
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
 
-    try:
-        response_json = json.loads(response_body)
-    except json.JSONDecodeError as exc:
-        raise RuntimeError(f"Invalid JSON response: {exc}") from exc
-
-    choices = response_json.get("choices", [])
-    if not choices:
-        raise RuntimeError("No choices returned by LLM")
-
-    content = choices[0].get("message", {}).get("content", "")
-    return parse_llm_json(content)
+    return body["choices"][0]["message"]["content"]
 
 
-def parse_llm_json(content: str) -> Dict[str, Any]:
-    """Best-effort JSON extraction from LLM output."""
-    try:
-        return json.loads(content)
-    except json.JSONDecodeError:
-        pass
+# ============================================================================
+# Classification prompt builder
+# ============================================================================
 
-    match = re.search(r"\{.*\}", content, re.DOTALL)
+def build_classification_prompt(entry: dict) -> str:
+    """Build the LLM prompt for a single document classification."""
+    title = entry.get("title", "") or entry.get("filename", "")
+    content_preview = entry.get("content_preview", "")[:3000]
+    headings = entry.get("headings", [])[:20]
+    products = entry.get("referenced_products_systems", [])
+
+    # Extract key text from headings
+    heading_text = "\n".join(f"- {h}" for h in headings)
+
+    prompt = f"""You are classifying a knowledge document for an organizational knowledge base.
+
+## Document
+Title: {title}
+Headings:
+{heading_text}
+
+Products/Systems mentioned: {products}
+
+Content preview (first 3000 chars):
+{content_preview}
+
+## Task
+Return a JSON object with the following structure. Do NOT output anything except valid JSON.
+
+```json
+{{
+  "document_type": "<one of: troubleshooting, procedure, runbook, architecture, investigation, decision, reference, report, project-record, handoff, explanation>",
+  "document_type_confidence": <0.0-1.0>,
+  "domain_candidates": ["<namespace/subdomain>", ...],
+  "domain_confidence": <0.0-1.0>,
+  "owner_role": "<role id, e.g. platform-engineer, network-engineer, security-reviewer, coordinator>",
+  "owner_role_confidence": <0.0-1.0>,
+  "audience": "<one of: technical, mixed, non-technical, executive>",
+  "audience_confidence": <0.0-1.0>,
+  "portability": "<one of: generic, organization_specific, unit_specific, system_specific, non_portable>",
+  "system_candidates": ["<system id>", ...],
+  "org_unit_candidates": ["<org unit name>", ...],
+  "knowledge_dependencies": ["<KB-id>", ...],
+  "external_dependency_urls": ["<url>", ...],
+  "blockers": [{{"type": "...", "description": "..."}}],
+  "topics": ["<topic>", ...]
+}}
+```
+
+Rules:
+- If uncertain, use confidence < 0.5.
+- For owner_role, infer from content domain (e.g. network content → network-engineer).
+- For domain, use namespace/subdomain format if possible (e.g. information-technology/network).
+- For org_unit_candidates, extract any organizational unit mentioned.
+- Do NOT invent information not present in the document.
+"""
+    return prompt
+
+
+# ============================================================================
+# JSON response parser
+# ============================================================================
+
+def parse_llm_response(text: str) -> dict:
+    """Extract JSON from LLM response."""
+    # Try to find JSON block
+    match = re.search(r"```(?:json)?\s*\n(.*?)\n```", text, re.DOTALL)
     if match:
-        try:
-            return json.loads(match.group(0))
-        except json.JSONDecodeError as exc:
-            raise RuntimeError(f"Extracted JSON is invalid: {exc}") from exc
-
-    raise RuntimeError("No JSON object found in LLM response")
+        return json.loads(match.group(1))
+    # Fallback: try parsing the whole text
+    return json.loads(text)
 
 
-def normalize_list(value: Any) -> List[str]:
-    if value is None:
-        return []
-    if isinstance(value, list):
-        return [str(v).strip() for v in value if str(v).strip()]
-    if isinstance(value, str):
-        return [v.strip() for v in value.split(",") if v.strip()]
-    return [str(value).strip()]
+# ============================================================================
+# Build classification record
+# ============================================================================
 
+def build_record(entry: dict, llm_result: dict | None) -> dict:
+    """Build the full classification record."""
+    has_llm = llm_result is not None
 
-def classify_record(
-    record: Dict[str, Any],
-    taxonomy: Dict[str, List[str]],
-    local_duplicates: List[str],
-    api_base: str,
-    api_key: str,
-    model: str,
-    timeout: int,
-    max_content_length: int,
-) -> Dict[str, Any]:
-    prompt = build_prompt(record, taxonomy, local_duplicates, max_content_length)
-    try:
-        result = call_llm(prompt, api_base, api_key, model, timeout)
-    except Exception as exc:  # noqa: BLE001
-        return {
-            "relative_path": record.get("relative_path", ""),
-            "source_bucket": record.get("source_bucket", ""),
-            "domain": [],
-            "type": "",
-            "topics": [],
-            "duplicate_candidate_relative_paths": local_duplicates,
-            "migration_status": "",
-            "confidence": "low",
-            "reasoning": f"LLM error: {exc}",
-            "llm_model": model,
-            "llm_error": str(exc),
-        }
+    doc_type = llm_result.get("document_type", "other") if has_llm else "other"
+    doc_type_conf = llm_result.get("document_type_confidence", 0.0) if has_llm else 0.0
+    if doc_type not in VALID_TYPES:
+        doc_type = "other"
+        doc_type_conf = 0.0
 
-    # Merge deterministic title duplicates with LLM-suggested duplicates.
-    llm_duplicates = normalize_list(result.get("duplicate_candidate_relative_paths"))
-    merged_duplicates = sorted(set(local_duplicates + llm_duplicates))
+    domains = llm_result.get("domain_candidates", []) if has_llm else []
+    domain_conf = llm_result.get("domain_confidence", 0.0) if has_llm else 0.0
+    systems = llm_result.get("system_candidates", []) if has_llm else []
+    org_units = llm_result.get("org_unit_candidates", []) if has_llm else []
+    owner_role = llm_result.get("owner_role") if has_llm else None
+    owner_role_conf = llm_result.get("owner_role_confidence", 0.0) if has_llm else 0.0
+    audience = llm_result.get("audience", DEFAULT_AUDIENCE) if has_llm else DEFAULT_AUDIENCE
+    audience_conf = llm_result.get("audience_confidence", 0.0) if has_llm else 0.0
+    if audience not in VALID_AUDIENCE:
+        audience = DEFAULT_AUDIENCE
+    portability = llm_result.get("portability", DEFAULT_PORTABILITY) if has_llm else DEFAULT_PORTABILITY
+    if portability not in VALID_PORTABILITY:
+        portability = DEFAULT_PORTABILITY
 
     return {
-        "relative_path": record.get("relative_path", ""),
-        "source_bucket": record.get("source_bucket", ""),
-        "domain": normalize_list(result.get("domain")),
-        "type": str(result.get("type", "")).strip(),
-        "topics": normalize_list(result.get("topics")),
-        "duplicate_candidate_relative_paths": merged_duplicates,
-        "migration_status": str(result.get("migration_status", "")).strip(),
-        "confidence": str(result.get("confidence", "low")).strip().lower(),
-        "reasoning": str(result.get("reasoning", "")).strip(),
-        "llm_model": model,
-        "llm_error": "",
+        "filename": entry.get("filename", ""),
+        "title": entry.get("title", ""),
+        "document_type": doc_type,
+        "domain": domains,
+        "topic": llm_result.get("topics", []) if has_llm else [],
+        "owner_role": owner_role,
+        "audience": audience,
+        "portability": portability,
+        "system": systems,
+        "organizational_units": org_units,
+        "dependencies": {
+            "knowledge": [{"ref": r, "relation": "prerequisite"}
+                          for r in (llm_result.get("knowledge_dependencies", []) if has_llm else [])],
+            "internal": [],
+            "external": [{"url": u, "title": "", "credential_ref": None,
+                          "verified_at": None, "status": "unknown"}
+                         for u in (llm_result.get("external_dependency_urls", []) if has_llm else [])],
+            "operational": [],
+        },
+        "blockers": llm_result.get("blockers", []) if has_llm else [],
+        "classification_basis": {
+            "title": {"basis": "explicit"},
+            "document_type": {
+                "basis": "inferred" if has_llm else "unknown",
+                "confidence": round(doc_type_conf, 2),
+            },
+            "domain": {
+                "basis": "inferred" if has_llm else "unknown",
+                "confidence": round(domain_conf, 2),
+                "domains": domains,
+            },
+            "owner_role": {
+                "basis": "inferred" if has_llm and owner_role else "unknown",
+                "confidence": round(owner_role_conf, 2),
+            },
+            "audience": {
+                "basis": "inferred" if has_llm else "assigned",
+                "confidence": round(audience_conf, 2),
+            },
+            "visibility": {
+                "basis": "assigned",
+                "policy": "default: organization",
+            },
+            "data_classification": {
+                "basis": "assigned",
+                "policy": "default: business",
+            },
+            "tags": {"basis": "explicit"},
+            "organizational_units": {
+                "basis": "explicit" if org_units else "unknown",
+            },
+        },
+        "ownership": {
+            "owner_role": owner_role,
+            "owning_unit": org_units[0] if org_units else None,
+            "reviewer_role": None,
+        },
+        "access": {
+            "visibility": DEFAULT_VISIBILITY,
+            "data_classification": DEFAULT_DATA_CLASS,
+        },
+        "transferability": {
+            "handover_ready": False,
+            "portability": portability,
+            "audience": audience,
+            "blockers": [],
+            "transfer_notes": None,
+        },
+        "scope": {
+            "organization": None,
+            "organizational_units": org_units,
+            "project": None,
+            "system": systems,
+            "domain": domains,
+        },
+        "lifecycle": {
+            "current_validity": "unknown",  # NEVER set to valid via AI
+            "last_verified": None,
+            "review_cycle": "none",
+            "next_review": None,
+            "superseded_by": None,
+        },
     }
 
 
-def output_paths(base_name: str, output_dir: Path):
-    output_dir.mkdir(parents=True, exist_ok=True)
-    csv_path = output_dir / f"{base_name}.csv"
-    json_path = output_dir / f"{base_name}.json"
+# ============================================================================
+# Main
+# ============================================================================
 
-    if csv_path.exists() or json_path.exists():
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        csv_path = output_dir / f"{base_name}_{timestamp}.csv"
-        json_path = output_dir / f"{base_name}_{timestamp}.json"
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Stage 3: LLM-based classification of knowledge documents."
+    )
+    parser.add_argument(
+        "--input",
+        type=Path,
+        default=None,
+        help="Path to content analysis JSON (auto-discovered if not specified).",
+    )
+    parser.add_argument(
+        "--output-dir",
+        type=Path,
+        default=Path("output"),
+        help="Output directory.",
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Build classification prompt only; do not call LLM API.",
+    )
+    parser.add_argument(
+        "--max-files",
+        type=int,
+        default=None,
+        help="Maximum number of files to classify (for testing).",
+    )
+    args = parser.parse_args()
 
-    return csv_path, json_path
+    base = Path(__file__).resolve().parent.parent
 
+    # Auto-discover content analysis JSON
+    if args.input:
+        ca_path = args.input
+    else:
+        output_dir = base / "output"
+        ca_files = sorted(output_dir.glob("content_analysis_*.json"))
+        if not ca_files:
+            print("ERROR: No content analysis JSON found in output/", file=sys.stderr)
+            return 1
+        ca_path = ca_files[-1]
 
-def write_csv(path: Path, records):
+    with ca_path.open("r", encoding="utf-8") as f:
+        ca_data = json.load(f)
+
+    files = ca_data.get("files", [])
+    if args.max_files:
+        files = files[:args.max_files]
+
+    results = []
+    errors = []
+
+    for i, entry in enumerate(files):
+        filename = entry.get("filename", f"unknown_{i}")
+        try:
+            if args.dry_run:
+                prompt = build_classification_prompt(entry)
+                print(f"[DRY-RUN] Prompt for {filename}:")
+                print(prompt[:200] + "...\n")
+                llm_result = None
+            else:
+                prompt = build_classification_prompt(entry)
+                raw = call_llm(prompt)
+                llm_result = parse_llm_response(raw)
+
+            record = build_record(entry, llm_result)
+            results.append(record)
+            print(f"Classified: {filename} -> type={record['document_type']}")
+
+        except Exception as e:
+            errors.append({"filename": filename, "error": str(e)})
+            print(f"ERROR classifying {filename}: {e}", file=sys.stderr)
+
+    # Write outputs
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+
+    json_path = args.output_dir / f"inventory_classification_{ts}.json"
+    with json_path.open("w", encoding="utf-8") as f:
+        json.dump({"results": results, "errors": errors}, f,
+                  ensure_ascii=False, indent=2)
+
+    csv_path = args.output_dir / f"inventory_classification_{ts}.csv"
     fieldnames = [
-        "relative_path",
-        "source_bucket",
-        "domain",
-        "type",
-        "topics",
-        "duplicate_candidate_relative_paths",
-        "migration_status",
-        "confidence",
-        "reasoning",
-        "llm_model",
-        "llm_error",
+        "filename", "title", "document_type", "domain", "topic",
+        "owner_role", "audience", "portability", "system",
+        "organizational_units", "lifecycle.current_validity",
     ]
-    with open(path, "w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames)
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        for record in records:
-            row = dict(record)
-            row["domain"] = "; ".join(row["domain"])
-            row["topics"] = "; ".join(row["topics"])
-            row["duplicate_candidate_relative_paths"] = "; ".join(
-                row["duplicate_candidate_relative_paths"]
-            )
+        for r in results:
+            row = {
+                "filename": r["filename"],
+                "title": r["title"],
+                "document_type": r["document_type"],
+                "domain": "; ".join(r["domain"]),
+                "topic": "; ".join(r["topic"]),
+                "owner_role": r["ownership"]["owner_role"] or "",
+                "audience": r["transferability"]["audience"],
+                "portability": r["transferability"]["portability"],
+                "system": "; ".join(r["scope"]["system"]),
+                "organizational_units": "; ".join(r["scope"]["organizational_units"]),
+                "lifecycle.current_validity": r["lifecycle"]["current_validity"],
+            }
             writer.writerow(row)
 
+    # Summary
+    type_dist = {}
+    for r in results:
+        t = r["document_type"]
+        type_dist[t] = type_dist.get(t, 0) + 1
 
-def write_json(path: Path, records):
-    data = {
-        "metadata": {
-            "generated_at": datetime.now(timezone.utc).isoformat(),
-            "record_count": len(records),
-        },
-        "records": records,
-    }
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
+    print(f"\n=== Stage 3 Classification Summary ===")
+    print(f"Files classified: {len(results)}")
+    print(f"Errors: {len(errors)}")
+    print(f"Document type distribution: {type_dist}")
+    print(f"\nJSON: {json_path}")
+    print(f"CSV:  {csv_path}")
 
-
-def main():
-    args = parse_args()
-    input_path = Path(args.input)
-    output_dir = Path(args.output_dir)
-    taxonomy_path = Path(args.taxonomy)
-
-    if not input_path.is_file():
-        print(f"Error: input file not found: {input_path}", file=sys.stderr)
-        return 1
-
-    taxonomy = parse_taxonomy(taxonomy_path)
-
-    try:
-        records = load_inventory(input_path)
-    except Exception as exc:  # noqa: BLE001
-        print(f"Error reading inventory: {exc}", file=sys.stderr)
-        return 1
-
-    if args.max_files > 0:
-        records = records[: args.max_files]
-
-    title_duplicates = build_title_duplicates(records)
-
-    api_key = os.environ.get("LLM_API_KEY") or os.environ.get("OPENAI_API_KEY")
-    api_base = args.api_base or os.environ.get("LLM_API_BASE") or DEFAULT_API_BASE
-    model = args.model or os.environ.get("LLM_MODEL") or DEFAULT_MODEL
-
-    if not args.dry_run and not api_key:
-        print(
-            "Error: LLM_API_KEY (or OPENAI_API_KEY) environment variable is required.",
-            file=sys.stderr,
-        )
-        return 1
-
-    classified = []
-    errors = 0
-    for idx, record in enumerate(records, start=1):
-        rel_path = record.get("relative_path", "")
-        title = (record.get("frontmatter_title") or "").strip().lower()
-        local_duplicates = [
-            p for p in title_duplicates.get(title, []) if p and p != rel_path
-        ]
-
-        prompt = build_prompt(
-            record, taxonomy, local_duplicates, args.max_content_length
-        )
-
-        if args.dry_run:
-            print(f"\n[dry-run] record {idx}/{len(records)}: {rel_path}")
-            print(prompt[:800] + "..." if len(prompt) > 800 else prompt)
-            classified.append(
-                {
-                    "relative_path": rel_path,
-                    "source_bucket": record.get("source_bucket", ""),
-                    "domain": [],
-                    "type": "",
-                    "topics": [],
-                    "duplicate_candidate_relative_paths": local_duplicates,
-                    "migration_status": "",
-                    "confidence": "low",
-                    "reasoning": "[dry-run] no LLM call made",
-                    "llm_model": model,
-                    "llm_error": "",
-                }
-            )
-            continue
-
-        result = classify_record(
-            record,
-            taxonomy,
-            local_duplicates,
-            api_base,
-            api_key,
-            model,
-            args.request_timeout,
-            args.max_content_length,
-        )
-        classified.append(result)
-        if result.get("llm_error"):
-            errors += 1
-            print(
-                f"Warning: classification failed for {rel_path}: {result['llm_error']}",
-                file=sys.stderr,
-            )
-
-        if args.delay > 0 and idx < len(records):
-            time.sleep(args.delay)
-
-    csv_path, json_path = output_paths("inventory_classification", output_dir)
-
-    if args.dry_run:
-        print(f"\n[dry-run] would write: {csv_path}")
-        print(f"[dry-run] would write: {json_path}")
-        return 0
-
-    write_csv(csv_path, classified)
-    write_json(json_path, classified)
-    print(f"Classified {len(classified)} record(s); errors: {errors}")
-    print(f"Wrote {csv_path}")
-    print(f"Wrote {json_path}")
-
-    return 1 if errors else 0
+    return 0
 
 
 if __name__ == "__main__":
-    try:
-        sys.exit(main())
-    except KeyboardInterrupt:
-        print("Interrupted", file=sys.stderr)
-        sys.exit(130)
-    except Exception as exc:  # noqa: BLE001
-        print(f"Unexpected error: {exc}", file=sys.stderr)
-        sys.exit(1)
+    sys.exit(main())
