@@ -72,23 +72,66 @@ def call_llm(prompt: str) -> str:
         "model": model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.1,
-        "max_tokens": 4096,
-    }).encode("utf-8")
+        "max_tokens": 8192,
+    }, ensure_ascii=False).encode("utf-8")
+
+    print(f"[API DEBUG] Prompt length: {len(prompt)} chars | Payload size: {len(payload)} bytes", flush=True)
 
     req = urllib.request.Request(
         url,
         data=payload,
         headers={
             "Content-Type": "application/json",
+            "User-Agent": "AI-Team-Stage3-Classifier/0.1",
             "Authorization": f"Bearer {api_key}",
         },
         method="POST",
     )
 
-    with urllib.request.urlopen(req, timeout=120) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=120) as resp:
+            raw_bytes = resp.read()
+            resp_body = raw_bytes.decode("utf-8", errors="replace")
+            print(f"[DEBUG] raw_bytes len: {len(raw_bytes)}", flush=True)
+            print(f"[DEBUG] resp_body repr: {repr(resp_body)}", flush=True)
+            
+            if not resp_body or not resp_body.strip():
+                print(f"\n[DEBUG] Empty/Whitespace response from API.", flush=True)
+                raise RuntimeError("Empty response from API")
+            
+            try:
+                data = json.loads(resp_body)
+                return data["choices"][0]["message"]["content"]
+            except json.JSONDecodeError as e:
+                print(f"\n[JSON PARSE ERROR] {e}", flush=True)
+                print(f"[JSON PARSE ERROR] Response length: {len(resp_body)}", flush=True)
+                print(f"[JSON PARSE ERROR] Response preview: {resp_body[:200]}", flush=True)
+                raise
+    except urllib.error.HTTPError as e:
+        # Capture diagnostic info without leaking secrets or request body
+        status = e.code
+        reason = e.reason
+        try:
+            err_body_bytes = e.read()
+            err_body = err_body_bytes.decode("utf-8", errors="replace")
+        except Exception:
+            err_body = "<unreadable>"
 
-    return body["choices"][0]["message"]["content"]
+        # Limit output length for safety
+        max_len = 2048
+        if len(err_body) > max_len:
+            err_body = err_body[:max_len] + "...<truncated>"
+
+        # Try parsing as JSON for structured logging
+        try:
+            err_json = json.loads(err_body)
+            print(f"\n[HTTP ERROR DIAG] Status: {status} | Reason: {reason}")
+            print(f"[HTTP ERROR DIAG] Response JSON: {json.dumps(err_json, indent=2, ensure_ascii=False)}")
+        except json.JSONDecodeError:
+            print(f"\n[HTTP ERROR DIAG] Status: {status} | Reason: {reason}")
+            print(f"[HTTP ERROR DIAG] Response Body (raw): {err_body}")
+
+        raise  # Re-raise to maintain fail-closed behavior
 
 
 # ============================================================================
@@ -126,7 +169,7 @@ Return a JSON object with the following structure. Do NOT output anything except
   "document_type_confidence": <0.0-1.0>,
   "domain_candidates": ["<namespace/subdomain>", ...],
   "domain_confidence": <0.0-1.0>,
-  "owner_role": "<role id, e.g. platform-engineer, network-engineer, security-reviewer, coordinator>",
+  "owner_role": "<role id or null>",
   "owner_role_confidence": <0.0-1.0>,
   "audience": "<one of: technical, mixed, non-technical, executive>",
   "audience_confidence": <0.0-1.0>,
@@ -140,12 +183,15 @@ Return a JSON object with the following structure. Do NOT output anything except
 }}
 ```
 
-Rules:
-- If uncertain, use confidence < 0.5.
-- For owner_role, infer from content domain (e.g. network content → network-engineer).
-- For domain, use namespace/subdomain format if possible (e.g. information-technology/network).
-- For org_unit_candidates, extract any organizational unit mentioned.
-- Do NOT invent information not present in the document.
+## CRITICAL CONSTRAINTS
+
+1. **NO REASONING / THINKING OUTPUT**: Do NOT output any thinking process, reasoning, or explanations. Output ONLY the JSON object.
+2. **JSON ONLY**: The response must start with `{{` and end with `}}`.
+3. If uncertain, use confidence < 0.5.
+4. For owner_role, infer from content domain with appropriate confidence.
+5. For domain, use namespace/subdomain format.
+6. For org_unit_candidates, extract ONLY organizational units explicitly mentioned.
+7. Do NOT invent information not present in the document.
 """
     return prompt
 

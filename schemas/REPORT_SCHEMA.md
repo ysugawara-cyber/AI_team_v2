@@ -38,7 +38,7 @@ ownership:
 # === Approval — 監査証跡（Ownershipから分離）===
 approval:
   approved_by_role: <role-id | null>
-  approved_by_actor: human:<id> | service:<id> | agent:<id> | null
+  approved_by_actor: human:<stable-subject-id> | service:<id> | agent:<id> | null
   approved_at: <ISO-8601 | null>
 
 # === Access — 分類情報のみ（実認可はAgentGate/Runtime/IdPで強制）===
@@ -162,3 +162,5 @@ Knowledge ID、Report ID、資料、ログ等。
 4. `credential_ref` は参照IDのみ。実値はKnowledgeに保存しない。
 5. `lifecycle.current_validity` のLegacy初期値は `unknown`。AI推論のみで `valid` にしない。
 6. `classification_basis.confidence` は分類の確信度であり、情報の真実性ではない。
+7. Human Actor IDは `human:<stable-subject-id>` を使用する。`stable-subject-id` は表示名や一時的な別名ではなく、組織内で安定して識別できるSubject IDとする。
+8. LDAPはSubject IDを提供し得るIdentity Sourceの一つだが、Actor IDの規約自体をLDAP製品・属性・実装へ密結合させない。
