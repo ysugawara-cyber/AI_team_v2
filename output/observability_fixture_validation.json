@@ -1,0 +1,221 @@
+{
+  "mode": "fixture-validation",
+  "provider_invocations": 0,
+  "cases": [
+    {
+      "name": "top-parts-text",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "top.parts"
+      ],
+      "text_part_count": 2,
+      "extracted_text_length": 13,
+      "top_parts_length": 2,
+      "parts_inventory": [
+        {
+          "location": "top.parts",
+          "part_type": "text",
+          "count": 2
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "nested-info-parts-only",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "info.parts"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 0,
+      "parts_inventory": [
+        {
+          "location": "info.parts",
+          "part_type": "text",
+          "count": 1
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "empty-top-parts-no-nested",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 0,
+      "parts_inventory": [],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "no-parts-key",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": null,
+      "parts_inventory": [],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "non-dict-body",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": null,
+      "parts_inventory": [],
+      "envelope": "list",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "null-payload-transport",
+      "byte_identical_to_legacy": true,
+      "locations": null,
+      "text_part_count": null,
+      "extracted_text_length": 0,
+      "top_parts_length": null,
+      "parts_inventory": null,
+      "envelope": "null",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "empty-parts-array",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 0,
+      "parts_inventory": [],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "nontext-only-parts",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 3,
+      "parts_inventory": [
+        {
+          "location": "top.parts",
+          "part_type": "reasoning",
+          "count": 2
+        },
+        {
+          "location": "top.parts",
+          "part_type": "tool_call",
+          "count": 1
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "mixed-text-and-nontext",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "top.parts"
+      ],
+      "text_part_count": 1,
+      "extracted_text_length": 5,
+      "top_parts_length": 2,
+      "parts_inventory": [
+        {
+          "location": "top.parts",
+          "part_type": "step-finished",
+          "count": 1
+        },
+        {
+          "location": "top.parts",
+          "part_type": "text",
+          "count": 1
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "nested-nontext-parts",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 0,
+      "parts_inventory": [
+        {
+          "location": "info.parts",
+          "part_type": "reasoning_trace",
+          "count": 1
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    },
+    {
+      "name": "adversarial-part-types",
+      "byte_identical_to_legacy": true,
+      "locations": [
+        "none"
+      ],
+      "text_part_count": 0,
+      "extracted_text_length": 0,
+      "top_parts_length": 4,
+      "parts_inventory": [
+        {
+          "location": "top.parts",
+          "part_type": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+          "count": 1
+        },
+        {
+          "location": "top.parts",
+          "part_type": "invalid-identifier",
+          "count": 1
+        },
+        {
+          "location": "top.parts",
+          "part_type": "non-string",
+          "count": 2
+        }
+      ],
+      "envelope": "dict",
+      "block_valid": true,
+      "secret_leaked": false
+    }
+  ],
+  "backward_compatibility": {
+    "old_record_shape_errors": [],
+    "absent_block_accepted": true,
+    "execution_required_count": 12
+  },
+  "validation": "PASS",
+  "errors": []
+}

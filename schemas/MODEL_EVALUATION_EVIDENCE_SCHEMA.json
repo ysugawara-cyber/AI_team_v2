@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/model-evaluation-evidence-v1.json",
+  "title": "Model Evaluation Evidence v1",
+  "type": "object",
+  "required": [
+    "evaluation_id",
+    "model_id",
+    "provider",
+    "model_registry_status",
+    "test_case_id",
+    "prompt_version",
+    "runtime_configuration",
+    "result",
+    "validator_type",
+    "evidence_basis",
+    "latency",
+    "error",
+    "evaluated_at",
+    "execution"
+  ],
+  "properties": {
+    "evaluation_id": {"type": "string", "minLength": 1},
+    "model_id": {"type": "string", "minLength": 1},
+    "provider": {"type": "string", "minLength": 1},
+    "model_registry_status": {
+      "type": "string",
+      "enum": ["discovered", "candidate", "approved", "deprecated", "blocked"]
+    },
+    "test_case_id": {"type": "string", "minLength": 1},
+    "prompt_version": {"type": "string", "minLength": 1},
+    "runtime_configuration": {
+      "type": "object",
+      "required": ["model", "prompt", "tools", "context", "structured_output_contract", "production_agent"],
+      "properties": {
+        "model": {"type": "string"},
+        "prompt": {"type": "string"},
+        "tools": {},
+        "context": {},
+        "structured_output_contract": {},
+        "production_agent": {"type": "null"}
+      },
+      "additionalProperties": true
+    },
+    "result": {
+      "type": "object",
+      "required": ["capability_outcome", "runtime_reliability_outcome", "evaluation_disposition", "capability_evidence_admissible"],
+      "properties": {
+        "capability_outcome": {"type": "string", "enum": ["pass", "fail", "not-evaluated"]},
+        "runtime_reliability_outcome": {
+          "type": "string",
+          "enum": ["available", "rate-limit", "provider-error", "timeout", "transport-error", "not-evaluated"]
+        },
+        "evaluation_disposition": {
+          "type": "string",
+          "enum": ["planned", "capability", "reliability", "invalid"]
+        },
+        "capability_evidence_admissible": {"type": "boolean"},
+        "validator_details": {"type": "object"},
+        "judge_recommendation": {"type": ["object", "null"]},
+        "human_review": {"type": ["object", "null"]}
+      },
+      "additionalProperties": false
+    },
+    "execution": {
+      "type": "object",
+      "required": [
+        "requested_provider",
+        "requested_model_id",
+        "executed_provider",
+        "executed_model_id",
+        "identity_evidence_source",
+        "identity_verified",
+        "provider",
+        "started_at",
+        "completed_at",
+        "latency_ms",
+        "execution_status",
+        "provider_error"
+      ],
+      "properties": {
+        "requested_provider": {"type": "string", "minLength": 1},
+        "requested_model_id": {"type": "string", "minLength": 1},
+        "executed_provider": {"type": ["string", "null"]},
+        "executed_model_id": {"type": ["string", "null"]},
+        "identity_evidence_source": {
+          "type": "string",
+          "enum": [
+            "opencode.assistant_message.metadata",
+            "missing",
+            "planned"
+          ]
+        },
+        "identity_verified": {"type": "boolean"},
+        "provider": {"type": "string", "minLength": 1},
+        "started_at": {"type": ["string", "null"], "format": "date-time"},
+        "completed_at": {"type": ["string", "null"], "format": "date-time"},
+        "latency_ms": {"type": ["number", "null"], "minimum": 0},
+        "execution_status": {
+          "type": "string",
+          "enum": [
+            "planned",
+            "completed",
+            "invalid-model-mismatch",
+            "invalid-identity-unverified",
+            "rate-limit",
+            "timeout",
+            "provider-error",
+            "transport-error",
+            "harness-error"
+          ]
+        },
+        "provider_error": {
+          "type": ["object", "null"],
+          "properties": {
+            "http_status": {"type": ["integer", "null"]},
+            "code": {"type": ["string", "null"]},
+            "message": {"type": ["string", "null"]}
+          },
+          "additionalProperties": false
+        },
+        "automatic_fallback_used": {"type": "boolean", "const": false},
+        "observability": {
+          "type": ["object", "null"],
+          "description": "Phase A response observability sidecar (optional; absent means pre-observability record). Metadata only: statuses, key names, locations, counts, lengths. Raw payload, prompt body, response text, and token values MUST NOT be stored here.",
+          "properties": {
+            "http_status": {"type": ["integer", "null"]},
+            "body_envelope_type": {"type": ["string", "null"], "enum": ["dict", "list", "str", "null", "other", null]},
+            "body_top_level_keys": {"type": ["array", "null"], "items": {"type": "string"}},
+            "text_location_detection": {"type": ["array", "null"], "items": {"type": "string", "enum": ["top.parts", "info.parts", "message.parts", "message.info.parts", "none"]}},
+            "extraction_path_used": {"type": ["string", "null"], "enum": ["top.parts", null]},
+            "text_part_count": {"type": ["integer", "null"], "minimum": 0},
+            "extracted_text_length": {"type": ["integer", "null"], "minimum": 0},
+            "top_parts_length": {"type": ["integer", "null"], "minimum": 0},
+            "parts_inventory": {
+              "type": ["array", "null"],
+              "items": {
+                "type": "object",
+                "required": ["location", "part_type", "count"],
+                "properties": {
+                  "location": {"type": "string", "enum": ["top.parts", "info.parts", "message.parts", "message.info.parts"]},
+                  "part_type": {"type": "string", "minLength": 1, "maxLength": 64},
+                  "count": {"type": "integer", "minimum": 1}
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "validator_type": {
+      "type": "string",
+      "enum": [
+        "deterministic",
+        "deterministic-with-sandbox-prerequisite",
+        "deterministic-plus-human-review",
+        "llm-judge-recommendation",
+        "human-review"
+      ]
+    },
+    "evidence_basis": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["observed", "provider-declared", "tested", "human-assessed", "unknown"]},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "latency": {
+      "type": ["object", "null"],
+      "properties": {
+        "time_to_first_token_ms": {"type": ["number", "null"], "minimum": 0},
+        "total_duration_ms": {"type": ["number", "null"], "minimum": 0}
+      },
+      "additionalProperties": false
+    },
+    "error": {
+      "type": ["object", "null"],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["validator-fail", "rate-limit", "provider-error", "timeout", "transport-error", "harness-error", "invalid-model-mismatch"]
+        },
+        "message": {"type": "string"},
+        "counts_as_capability_fail": {"type": "boolean"}
+      },
+      "required": ["category", "message", "counts_as_capability_fail"],
+      "additionalProperties": false
+    },
+    "evaluated_at": {"type": "string", "format": "date-time"},
+    "raw_response_ref": {"type": ["string", "null"]},
+    "audit_reference": {"type": ["string", "null"]}
+  },
+  "additionalProperties": false
+}

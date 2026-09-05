@@ -1,0 +1,43 @@
+{
+  "evaluation_id": "live-canary-20260905T030003Z",
+  "approval_id": "domain-reason-live-canary-approval-20260905",
+  "mode": "live-canary",
+  "provider_invocations": 1,
+  "max_provider_invocations": 4,
+  "candidate": {
+    "registry_id": "openai-gpt-5-3-codex-spark",
+    "runtime_ref": "openai/gpt-5.3-codex-spark"
+  },
+  "reviewers": [],
+  "identity_verifications": [
+    {
+      "step": "candidate",
+      "requested_provider": "openai",
+      "requested_model_id": "openai/gpt-5.3-codex-spark",
+      "executed_provider": "openai",
+      "executed_model_id": "openai/gpt-5.3-codex-spark",
+      "identity_evidence_source": "opencode.assistant_message.metadata",
+      "identity_verified": true,
+      "execution_status": "completed",
+      "evaluation_disposition": "capability",
+      "capability_evidence_admissible": true,
+      "capability_outcome": "not-evaluated",
+      "runtime_reliability_outcome": "available"
+    }
+  ],
+  "evidence_validations": [
+    {
+      "step": "candidate",
+      "validator_outcome": "fail",
+      "admissible": true
+    }
+  ],
+  "blindness_maintained": true,
+  "caveat": "The three roles share the same reviewer runtime (xai/grok-4.6); 3 role perspectives MUST NOT be treated as 3 independent reviewers.",
+  "automatic_retry_used": false,
+  "fallback_used": false,
+  "reviewer_substitution_used": false,
+  "human_blind_review_started": false,
+  "status": "HALTED",
+  "halt_reason": "candidate evidence invalid (section contract); halted before reviewers"
+}

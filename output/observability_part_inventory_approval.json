@@ -1,0 +1,28 @@
+{
+  "approval_id": "observability-part-inventory-approval-20260905",
+  "proposal_ref": "output/response_part_shape_investigation.json",
+  "decision": "APPROVE_OBSERVABILITY_PART_INVENTORY",
+  "approved_by_actor": "human:y_sugawara",
+  "approved_at": "2026-09-05T00:00:00+09:00",
+  "approved_scope": {
+    "additive_optional_fields": ["top_parts_length", "parts_inventory"],
+    "purpose": "distinguish empty parts array from non-text-populated parts array",
+    "part_type_handling": "metadata identifiers only; validated and sanitized; values never stored"
+  },
+  "constraints": [
+    "extractor and existing text detection/evaluation behavior MUST NOT change",
+    "part bodies, text, tokens, and prompt/response payloads MUST NOT be stored",
+    "part_type values MUST be validated and sanitized"
+  ],
+  "explicitly_not_approved": [
+    "provider invocation",
+    "Spark retry",
+    "extractor fallback",
+    "capability reassessment",
+    "reviewer invocation",
+    "Registry changes",
+    "Profile changes",
+    "Agent changes"
+  ],
+  "stop_point": "STOP after deterministic validation evidence is saved"
+}

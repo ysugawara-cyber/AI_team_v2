@@ -1,0 +1,43 @@
+{
+  "investigation_id": "response-part-shape-investigation-20260905",
+  "mode": "read-only",
+  "provider_invocations_performed": 0,
+  "code_changes": 0,
+  "schema_changes": 0,
+  "observed_facts": [
+    "All executors send requests as parts:[{type:text}] (adapter:785, live-canary:92, repro:115, eval_002:121)",
+    "extract_text_parts (adapter:680) and _iter_text_items (adapter:477) recognize ONLY items with type==text and string text, at top-level parts and 4 nested locations respectively",
+    "No repo artifact enumerates non-text part types for OpenCode assistant responses; identity fixtures (adapter:203,215,599) model text parts only",
+    "Repro observability (repro-20260905T032202Z): envelope dict, keys [info, parts], locations [none], count 0, length 0 — yet whether the parts ARRAY itself was empty or held non-text items is unrecorded",
+    "Current sidecar records text_part_count and extracted_text_length but NOT the raw parts array length nor any per-type inventory"
+  ],
+  "code_contract": [
+    "Request contract: caller supplies text parts; server echoes no contract for response part types in-repo",
+    "Extraction contract: top-level parts, type==text, string text joined by newline; anything else contributes zero characters",
+    "Detection contract: same predicate at top.parts, info.parts, message.parts, message.info.parts; locations list thelenmiş, values never read",
+    "Identity contract: nested info/message.info providerID+modelID; independent of parts content"
+  ],
+  "speculation_flagged": [
+    "Concrete non-text part type names (reasoning/thinking/tool-call/step markers) are NOT established from repo artifacts; any such names would be external assumptions",
+    "Whether spark's empty runs contained non-text parts vs an empty parts array is unknown from retained evidence",
+    "Whether the server may nest text deeper than the 4 scanned locations is unknown from retained evidence"
+  ],
+  "structures_unobserved_by_current_observability": [
+    "non-text items in top-level parts (type inventory and parts array length unrecorded; count 0 + locations [none] cannot separate empty array from non-text-populated array)",
+    "text nested deeper than the 4 scanned locations",
+    "non-dict envelope detail beyond the coarse type label (e.g. list length)",
+    "empty-string text parts are DISTINGUISHED already (count>0 with length 0) - not a gap"
+  ],
+  "minimal_change_proposal": {
+    "needed": true,
+    "reason": "Close the empty-array vs non-text-populated-array ambiguity without touching behavior or storing values",
+    "additive_optional_fields": [
+      "top_parts_length (integer: raw parts array length, any item types)",
+      "parts_inventory (array of {location, part_type, count}: type-name strings + counts only, values never stored)"
+    ],
+    "explicitly_forbidden": ["part values", "response text", "tokens", "extraction fallback", "behavior change"],
+    "validation": "extend synthetic fixtures with non-text part types (arbitrary synthetic type names) asserting inventory counts + byte-identical extraction",
+    "status": "PROPOSAL_ONLY_NO_CODE_CHANGE"
+  },
+  "next": "STOP; implementation requires a new human approval"
+}

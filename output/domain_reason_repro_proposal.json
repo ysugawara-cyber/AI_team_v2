@@ -1,0 +1,45 @@
+{
+  "proposal_id": "domain-reason-repro-proposal-20260905",
+  "mode": "proposal-only",
+  "basis": {
+    "prior_canary_id": "live-canary-20260905T030003Z",
+    "prior_halt_reason": "candidate evidence invalid (section contract); raw_text=''",
+    "rca_ref": "output/domain_reason_live_canary_rca_20260905.json",
+    "phase_a_acceptance_ref": "output/observability_phase_a_acceptance.json"
+  },
+  "purpose": "Reproduce and diagnose the prior raw_text='' under the new observability sidecar; NOT a capability reassessment",
+  "candidate": {
+    "registry_id": "openai-gpt-5-3-codex-spark",
+    "runtime_ref": "openai/gpt-5.3-codex-spark",
+    "test_case_id": "DOMAIN-REASON-001",
+    "prompt_version": "domain-reason-001-v1",
+    "invocations_planned": 1
+  },
+  "reviewer_invocations_planned": 0,
+  "invocation_plan": {
+    "candidate_invocations": 1,
+    "reviewer_invocations": 0,
+    "total_provider_invocations_if_executed": 1,
+    "invocations_performed_by_this_proposal": 0
+  },
+  "scope": [
+    "runtime identity verification",
+    "execution.observability capture",
+    "candidate evidence validation"
+  ],
+  "explicitly_excluded": [
+    "reviewer invocation",
+    "automatic retry",
+    "fallback",
+    "extractor behavior change",
+    "additional candidates",
+    "Registry changes",
+    "Profile changes",
+    "Agent changes",
+    "capability reassessment",
+    "Human Blind Review"
+  ],
+  "stop_point": "STOP after candidate evidence (with observability sidecar) is saved; no reviewers started",
+  "expected_diagnostic_gain": "http_status + envelope/keys + text_location_detection will classify the next empty as source-empty vs shape-mismatch vs capture problem per the proposal discrimination matrix",
+  "readiness": "REPRODUCTION_REQUIRES_HUMAN_APPROVAL"
+}

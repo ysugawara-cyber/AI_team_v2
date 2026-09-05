@@ -1,0 +1,23 @@
+{
+  "repro_id": "repro-20260905T032202Z",
+  "approval_id": "domain-reason-repro-approval-20260905",
+  "mode": "single-reproduction",
+  "purpose": "Reproduce and diagnose the prior raw_text=''; NOT a capability reassessment",
+  "provider_invocations": 1,
+  "max_provider_invocations": 1,
+  "candidate": {
+    "registry_id": "openai-gpt-5-3-codex-spark",
+    "runtime_ref": "openai/gpt-5.3-codex-spark"
+  },
+  "automatic_retry_used": false,
+  "fallback_used": false,
+  "status": "COMPLETED_STOP",
+  "identity_verified": true,
+  "extracted_text_length": 0,
+  "validator_outcome": "fail",
+  "classification": {
+    "class": "source-empty-likely",
+    "basis": "2xx dict envelope with no text at any scanned location"
+  },
+  "prior_empty_reproduced": true
+}

@@ -1,0 +1,33 @@
+{
+  "evaluation_id": "live-canary-20260905T030003Z",
+  "model_id": "openai/gpt-5.3-codex-spark",
+  "test_case_id": "DOMAIN-REASON-001",
+  "prompt_version": "domain-reason-001-v1",
+  "evaluated_at": "2026-09-05T03:00:49+00:00",
+  "evidence_basis": [
+    "observed"
+  ],
+  "identity": {
+    "requested_provider": "openai",
+    "requested_model_id": "openai/gpt-5.3-codex-spark",
+    "executed_provider": "openai",
+    "executed_model_id": "openai/gpt-5.3-codex-spark",
+    "identity_evidence_source": "opencode.assistant_message.metadata",
+    "identity_verified": true,
+    "execution_status": "completed",
+    "evaluation_disposition": "capability",
+    "capability_evidence_admissible": true,
+    "capability_outcome": "not-evaluated",
+    "runtime_reliability_outcome": "available"
+  },
+  "raw_text": "",
+  "validator": {
+    "outcome": "fail",
+    "errors": [
+      "invalid JSON: Expecting value: line 1 column 1 (char 0)"
+    ],
+    "human_review_required": false
+  },
+  "evaluation_disposition": "capability",
+  "capability_evidence_admissible": true
+}

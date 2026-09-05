@@ -1,0 +1,103 @@
+{
+  "proposal_id": "harness-response-observability-proposal-20260905",
+  "basis": "output/domain_reason_live_canary_rca_20260905.json (classification (5): source-empty vs extraction/capture indistinguishable)",
+  "goal": "On the next raw_text='' occurrence, distinguish model/provider source-empty from response extraction/capture problems as far as possible without persisting sensitive content",
+  "non_goals": [
+    "no extractor behavior change (extract_text_parts top-level-parts semantics unchanged)",
+    "no raw provider payload persistence",
+    "no prompt body persistence",
+    "no provider invocation, no retry, no code change in this proposal"
+  ],
+  "separation_principle": "Phase A (this proposal): observability sidecar only; extractor output identical. Phase B (separate proposal + approval): any extraction fallback. Behavior change MUST NOT ride along with observability.",
+  "proposed_metadata_block": {
+    "placement": "execution.observability (new OPTIONAL nested object; absent means 'unknown / pre-observability record')",
+    "fields": [
+      {
+        "name": "http_status",
+        "type": "integer|null",
+        "captured_where": "invoke/execute path success branch (currently dropped on success)",
+        "purpose": "separate transport/capture failure (2) from completed-call emptiness (1)/(3)",
+        "secret_risk": "none"
+      },
+      {
+        "name": "body_envelope_type",
+        "type": "string enum: dict|list|str|null|other",
+        "captured_where": "parsed message-response body",
+        "purpose": "detect non-dict envelopes behind (2)",
+        "secret_risk": "none"
+      },
+      {
+        "name": "body_top_level_keys",
+        "type": "array of strings (keys only, sorted, values never stored)",
+        "captured_where": "parsed body when dict",
+        "purpose": "shape summary showing where content could live, without content",
+        "secret_risk": "low; keys are protocol field names, values/tokens/text never stored"
+      },
+      {
+        "name": "text_location_detection",
+        "type": "array of strings subset of [top.parts, info.parts, message.parts, message.info.parts, none]",
+        "captured_where": "read-only scan of candidate locations for {type:text} items (detection only, does NOT change which path is used)",
+        "purpose": "flag extraction-shape mismatch (3): nested text present while extracted length is 0",
+        "secret_risk": "none; locations only, no text stored"
+      },
+      {
+        "name": "extraction_path_used",
+        "type": "string const: top.parts",
+        "captured_where": "extractor call site",
+        "purpose": "pin behavior version so future fallback changes are detectable in evidence",
+        "secret_risk": "none"
+      },
+      {
+        "name": "text_part_count",
+        "type": "integer",
+        "captured_where": "extraction path used",
+        "purpose": "quantify what the extractor saw (0 vs >0 with empty strings)",
+        "secret_risk": "none"
+      },
+      {
+        "name": "extracted_text_length",
+        "type": "integer (characters)",
+        "captured_where": "extracted string",
+        "purpose": "distinguish zero-parts from parts-with-empty-text",
+        "secret_risk": "none; length only"
+      }
+    ],
+    "explicitly_forbidden": ["raw payload text", "prompt body", "message values", "tokens/keys/secrets", "full body persistence"]
+  },
+  "discrimination_matrix_next_empty": {
+    "(1) source-empty likely": "http_status=2xx AND envelope=dict AND text_location_detection=[none] AND text_part_count=0",
+    "(3) extraction-shape mismatch likely": "http_status=2xx AND text_location_detection contains nested location AND extraction_path_used=top.parts AND extracted_text_length=0",
+    "(2) capture problem likely": "http_status missing/non-2xx OR envelope!=dict OR body not parseable",
+    "residual_unknown": "2xx + dict + top-level empty-string parts (model returned empty text parts); recorded as source-empty-with-residual-uncertainty, NOT as proven"
+  },
+  "schema_impact": {
+    "current": "schemas/MODEL_EVALUATION_EVIDENCE_SCHEMA.json has additionalProperties:false at top level (line 167) and execution (line 124); ANY new field requires a schema amendment, otherwise strict validation rejects it",
+    "change_required": "add OPTIONAL execution.observability object (all fields optional, additionalProperties:false inside it); required sets unchanged",
+    "old_evidence_under_new_schema": "valid (observability absent = unknown)",
+    "new_evidence_under_old_schema": "invalid; validators and schema MUST be updated atomically, executors must not emit the block before the schema update lands",
+    "live_canary_custom_records": "candidate.json/review records are not schema-bound today; same block shape SHOULD be adopted there for consistency, stated explicitly at implementation time"
+  },
+  "secret_leakage_risk": {
+    "assessment": "low",
+    "reasons": ["statuses, key names, locations, counts, lengths only", "no values/text/tokens persisted", "existing redact_error_message precedent continues to apply to any error strings"],
+    "guardrails": ["keys-only allowlist review at implementation", "length/count caps not needed (integers)", "never log full body even at debug level in committed code"]
+  },
+  "backward_compatibility": {
+    "readers": "ignore absent observability (unknown); no reprocessing of old evidence",
+    "validators": "required-field checks unchanged; new block fully optional",
+    "rollout_order": "1) schema amendment 2) validator update 3) executor sidecar emission; never emit before schema accepts"
+  },
+  "deterministic_validation_without_providers": {
+    "method": "fixture unit tests over synthetic payloads, zero provider calls",
+    "fixtures": [
+      "top.parts with 2 text items -> path=top.parts, count=2, length>0, locations=[top.parts]",
+      "empty top.parts + info.parts with 1 text item -> length=0, locations include info.parts (flags (3) pattern, extraction output still '' = behavior unchanged)",
+      "top.parts absent, no nested text -> locations=[none], count=0",
+      "non-dict body -> envelope=list/str, keys=[], locations derived as none",
+      "error status passthrough unchanged (existing reliability fixtures)"
+    ],
+    "assertions": ["metadata values exact per fixture", "extractor output byte-identical before/after (behavior separation proof)", "old-schema sample still validates", "new-schema sample with block validates"]
+  },
+  "out_of_scope": ["extraction fallback", "payload/prompt persistence", "retry policy", "live invocation", "registry/profile/agent changes"],
+  "status": "PROPOSAL_ONLY_NO_CODE_CHANGE"
+}

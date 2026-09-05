@@ -1,0 +1,12 @@
+{
+  "review_id": "domain-reason-repro-review-20260905",
+  "repro_ref": "output/model_evaluation/repro/repro-20260905T032202Z/candidate.json",
+  "repro_approval_ref": "output/domain_reason_repro_approval.json",
+  "decision": "CLOSED_SOURCE_EMPTY_LIKELY",
+  "reviewed_by_actor": "human:y_sugawara",
+  "reviewed_at": "2026-09-05T00:00:00+09:00",
+  "review_basis": "2xx dict envelope, keys [info, parts], no text at any scanned location, identity verified, empty reproduced 2/2 runs",
+  "spark_domain_capability": "NOT_EVALUATED",
+  "capability_change": false,
+  "additional_reproduction": false
+}

@@ -1,0 +1,84 @@
+{
+  "checkpoint_id": "checkpoint-spark-empty-response-observability-20260905",
+  "title": "DOMAIN-REASON Spark Empty Response Investigation after Observability Part Inventory",
+  "recorded_by_actor": "human:y_sugawara",
+  "recorded_at": "2026-09-05T00:00:00+09:00",
+  "convention_note": "No pre-existing repository checkpoint convention was found; this checkpoint is stored under output/ alongside the acceptance records it closes.",
+  "decision_state": {
+    "observability_phase_a": "ACCEPTED / COMPLETE",
+    "single_reproduction": "COMPLETE",
+    "reproduction_cycle": "CLOSED_SOURCE_EMPTY_LIKELY",
+    "response_part_shape_investigation": "COMPLETE",
+    "observability_part_inventory": "ACCEPTED / COMPLETE",
+    "spark_domain_capability": "NOT_EVALUATED",
+    "root_cause": "NOT FULLY PROVEN",
+    "additional_provider_invocation": "NOT APPROVED"
+  },
+  "known_facts": [
+    "Initial live canary observed candidate raw_text=''",
+    "Reproduction also produced empty, 2/2 runs",
+    "Reproduction HTTP status was 200",
+    "Body envelope was dict",
+    "Top-level keys were [info, parts]",
+    "Runtime identity verified as openai/gpt-5.3-codex-spark",
+    "No text item at any scanned text location",
+    "text_part_count=0",
+    "extracted_text_length=0",
+    "Validator correctly rejected the empty input",
+    "Current classification is source-empty-likely",
+    "This is NOT source-empty-confirmed"
+  ],
+  "remaining_unknowns": [
+    "Whether top.parts was an empty array",
+    "Whether top.parts was occupied by non-text items",
+    "Whether unknown part types will be observed in inventory",
+    "Whether structures outside scanned locations exist",
+    "The root cause of source-empty"
+  ],
+  "next_invocation_discrimination": {
+    "top_parts_length == 0": "top.parts itself is empty",
+    "top_parts_length > 0 AND text_part_count == 0": "non-text items present in top.parts",
+    "unknown part type in inventory": "additional investigation possible with the sanitized identifier as evidence",
+    "text part appears": "compare diff against the past 2 runs",
+    "unexplainable": "record INDETERMINATE without speculation"
+  },
+  "accepted_instrumentation": [
+    "http_status",
+    "body_envelope_type",
+    "body_top_level_keys",
+    "text_location_detection",
+    "extraction_path_used",
+    "text_part_count",
+    "extracted_text_length",
+    "top_parts_length",
+    "parts_inventory"
+  ],
+  "instrumentation_note": "Observability metadata is diagnostic only and does not change extractor / evaluation behavior.",
+  "unchanged_governance_state": [
+    "Model Registry",
+    "Model Profile",
+    "Agent configuration",
+    "Spark Capability Assessment",
+    "Reviewer assignment",
+    "automatic fallback policy",
+    "Human Approval policy"
+  ],
+  "standing_principles": [
+    "Observation != Evidence != Assessment != Recommendation != Human Approval",
+    "Capability != Reliability != Availability"
+  ],
+  "evidence_references": [
+    "output/observability_phase_a_acceptance.json",
+    "output/observability_fixture_validation.json",
+    "output/domain_reason_repro_proposal.json",
+    "output/domain_reason_repro_review.json",
+    "output/model_evaluation/repro/repro-20260905T032202Z/candidate.json",
+    "output/response_part_shape_investigation.json",
+    "output/observability_part_inventory_approval.json",
+    "output/observability_part_inventory_acceptance.json",
+    "output/checkpoint_spark_empty_response_observability.json"
+  ],
+  "provider_invocations_in_cycle": 2,
+  "provider_invocations_note": "1 live-canary candidate invocation performed (halted before reviewers, within approved max 4); 1 approved single-reproduction invocation performed. No other invocations in this cycle.",
+  "governance_state_changes": "none"
+}

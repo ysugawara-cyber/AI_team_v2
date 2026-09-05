@@ -1,0 +1,27 @@
+{
+  "review_id": "observability-phase-a-review-20260905",
+  "proposal_ref": "output/domain_reason_observability_change_proposal.json",
+  "approval_ref": "output/domain_reason_observability_phase_a_approval.json",
+  "decision": "ACCEPT_OBSERVABILITY_PHASE_A",
+  "reviewed_by_actor": "human:y_sugawara",
+  "reviewed_at": "2026-09-05T00:00:00+09:00",
+  "accepted_implementation": {
+    "schema_amendment": "schemas/MODEL_EVALUATION_EVIDENCE_SCHEMA.json: optional execution.observability (7 fields), required 12 unchanged",
+    "validator_support": "scripts/model_evaluation_adapter.py: validate_observability_block, compute_response_observability, detect_text_locations, count_top_text_parts; extract_text_parts unchanged",
+    "executor_instrumentation": "adapter execute_one (4 paths) + live-canary executor candidate path; sidecar only, extraction call sites unchanged",
+    "fixture_test": "scripts/validate_observability_fixtures.py (new)"
+  },
+  "accepted_validation_evidence": {
+    "fixture_report": "output/observability_fixture_validation.json",
+    "fixture_result": "PASS (6/6 fixtures byte-identical, nested detection without output change, no secret leakage)",
+    "backward_compatibility": "old wave1 record shape PASS, absent block accepted, execution required count 12",
+    "regression": "adapter --self-test 5/5 PASS, --dry-run PASS"
+  },
+  "constraints_confirmed": [
+    "required fields unchanged",
+    "extractor behavior unchanged",
+    "no raw payload, prompt body, response text, or token values newly persisted",
+    "no provider invocation, canary retry, extraction fallback, capability reassessment, or Registry/Profile/Agent changes performed"
+  ],
+  "provider_invocations_performed": 0
+}

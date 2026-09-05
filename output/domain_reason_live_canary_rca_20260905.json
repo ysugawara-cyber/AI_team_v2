@@ -1,0 +1,70 @@
+{
+  "investigation_id": "live-canary-20260905T030003Z-rca-20260905",
+  "mode": "read-only",
+  "provider_invocations_performed": 0,
+  "retries_performed": 0,
+  "existing_evidence_modified": false,
+  "capability_fail_conversion": false,
+  "artifacts_reviewed": [
+    "output/model_evaluation/canary-live/live-canary-20260905T030003Z/candidate.json",
+    "output/model_evaluation/canary-live/live-canary-20260905T030003Z/summary.json",
+    "output/domain_reason_live_canary_execution_result.json",
+    "output/domain_reason_live_canary_approval.json",
+    "scripts/execute_domain_reason_live_canary.py:invoke_model (lines 77-99)",
+    "scripts/model_evaluation_adapter.py:extract_text_parts (lines 540-547)",
+    "scripts/model_evaluation_adapter.py:extract_assistant_identity / verify_runtime_identity (lines 73-153)",
+    "scripts/model_smoke_harness.py:validate_response json-section branch (lines 116-125)",
+    "output/model_evaluation/wave1/wave1-20260902T003910Z/openai-gpt-5-3-codex-spark/IF-JA-001-r1.json (comparison)"
+  ],
+  "observed_facts": [
+    "candidate.json identity.identity_verified=true, executed_model_id=openai/gpt-5.3-codex-spark, source=opencode.assistant_message.metadata",
+    "candidate.json raw_text='' (empty string), validator.outcome=fail, validator.errors=['invalid JSON: Expecting value: line 1 column 1 (char 0)']",
+    "summary.json provider_invocations=1, reviewers=[], status=HALTED, halt_reason='candidate evidence invalid (section contract); halted before reviewers'",
+    "candidate.json contains NO raw assistant payload (no prompt_body/prompt_raw/http_status fields); transport detail unrecoverable from evidence",
+    "invoke_model returns raw_text=extract_text_parts(prompt_body); on HTTP>=400 or non-dict body it returns err!=None, but here err was None so HTTP was 2xx with dict body",
+    "extract_text_parts reads ONLY top-level payload['parts'] text items; identity is read from nested info/message.info providerID+modelID",
+    "validate_response received '' and correctly reported JSON parse failure; no transformation is applied between capture and validator input",
+    "wave1 spark evidence shows spark produced non-empty text on IF-JA-001 (validator-fail on content, not on empty); spark is capable of returning text",
+    "no server logs, no raw payload, and no http_status were persisted for this invocation"
+  ],
+  "hypothesis_assessment": {
+    "(1) model/provider returned genuinely empty response": {
+      "status": "possible, unconfirmed",
+      "for": "HTTP 2xx dict body with verified identity is consistent with a completed call that yielded no text parts",
+      "against": "spark previously returned non-empty text on other prompts; no payload retained to confirm emptiness at source"
+    },
+    "(2) OpenCode/runtime response capture problem": {
+      "status": "possible, unconfirmed",
+      "for": "envelope/streaming shape differences would still yield a dict body with metadata but no top-level parts",
+      "against": "same capture path succeeded 24/24 in wave1 and 8/8 in eval002; no transport error recorded here"
+    },
+    "(3) AssistantMessage content extraction/parsing problem": {
+      "status": "plausible code-path weakness, unconfirmed as trigger",
+      "for": "extract_text_parts (adapter lines 540-547) ignores nested info.parts/message.parts while identity extraction (lines 73-116) reads nested metadata; a payload carrying text outside top-level parts yields exactly verified=true + raw_text=''",
+      "against": "whether this payload had that shape is unknown because prompt_body was not persisted"
+    },
+    "(4) evidence serialization / validator-input generation problem": {
+      "status": "excluded as cause of emptiness",
+      "for": "none; raw_text flows untransformed from extraction to validator, and validator correctly rejects ''",
+      "against": "validator behavior on '' is correct; serialization faithfully recorded ''; the gap is observability (raw payload not persisted), not corruption"
+    },
+    "(5) indeterminate from current evidence alone": {
+      "status": "CONFIRMED - final classification",
+      "reason": "retained evidence lacks prompt_body/prompt_raw/http_status/server log, so (1) vs (2)/(3) cannot be distinguished read-only"
+    }
+  },
+  "classification": "(5) indeterminate from current evidence alone; leading candidates are (1) genuinely empty model response and (3) extraction-shape mismatch; (4) excluded as cause",
+  "speculation_flagged": [
+    "any claim that spark 'returned nothing' confuses retained raw_text='' with source emptiness - unconfirmed",
+    "any claim of a specific OpenCode envelope shape for this call - unconfirmed, no payload retained",
+    "timeout/rate-limit/provider-error involvement - excluded: no reliability error recorded, identity completed"
+  ],
+  "discriminators_for_future_not_implemented_now": [
+    "persist redacted prompt_body shape summary (top-level keys, parts location/count, no secret text) per invocation",
+    "persist http_status on success path, not only on error path",
+    "log extract_text_parts input-shape fallback (e.g. count of text parts found at each candidate location) without changing extraction semantics",
+    "single-attempt re-run under a NEW human approval would test reproducibility of empty raw_text on spark for DOMAIN-REASON-001"
+  ],
+  "actions_taken": "none beyond writing this report",
+  "next": "STOP; no fix, no retry, no re-run without new human approval"
+}

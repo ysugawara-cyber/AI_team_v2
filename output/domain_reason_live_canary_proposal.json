@@ -1,0 +1,158 @@
+{
+  "proposal_id": "domain-reason-live-canary-proposal-20260905",
+  "mode": "proposal-only",
+  "basis": {
+    "e2e_dry_run_id": "domain-reason-assignment-e2e-dry-run-20260905",
+    "e2e_validation": "PASS",
+    "approval_ref": "output/domain_reason_reviewer_assignment_approval.json",
+    "approval_decision": "APPROVE_FOR_DRY_RUN"
+  },
+  "scope_declaration": {
+    "this_proposal_covers": "Minimal live canary execution proposal only; no invocation is performed by this proposal",
+    "existing_approval_scope": "Reviewer Assignment Architecture dry-run validation only",
+    "live_invocation_under_existing_approval": false,
+    "note": "Live AI reviewer invocation and DOMAIN-REASON live evaluation were explicitly out of scope of APPROVE_FOR_DRY_RUN. Live execution requires a new human approval.",
+    "gate": "LIVE_EXECUTION_REQUIRES_HUMAN_APPROVAL"
+  },
+  "canary": {
+    "test_case_id": "DOMAIN-REASON-001",
+    "prompt_version": "domain-reason-001-v1",
+    "candidate": {
+      "registry_id": "openai-gpt-5-3-codex-spark",
+      "runtime_ref": "openai/gpt-5.3-codex-spark",
+      "provider": "openai-oauth",
+      "model_family": "gpt-5.3",
+      "invocations_planned": 1,
+      "evidence_kind": "candidate response evidence",
+      "evidence_schema": "schemas/MODEL_EVALUATION_EVIDENCE_SCHEMA.json"
+    },
+    "reviewers": [
+      {
+        "reviewer_role": "specification-reviewer",
+        "reviewer_runtime_id": "xai-grok-4-6",
+        "runtime_ref": "xai/grok-4.6",
+        "provider": "xai-oauth",
+        "model_family": "grok-4",
+        "invocations_planned": 1,
+        "assignment_basis": "human-approved clean assignment from output/domain_reason_assignment_e2e_dry_run.json; eligible-pending-human-approval, COI none",
+        "supporting_evidence": "ADMITTED STRUCT-JSON-001/TOOL-SELECT-002/IF-JA-001: 5 pass, 0 fail, level moderate",
+        "conflict_of_interest": {
+          "severity": "none",
+          "same_model": false,
+          "same_family": false,
+          "same_provider": false,
+          "self_review": false
+        },
+        "evidence_kind": "AI review evidence (recommendation-only)",
+        "evidence_schema": "schemas/AI_REVIEW_EVIDENCE_SCHEMA.json"
+      },
+      {
+        "reviewer_role": "operational-reviewer",
+        "reviewer_runtime_id": "xai-grok-4-6",
+        "runtime_ref": "xai/grok-4.6",
+        "provider": "xai-oauth",
+        "model_family": "grok-4",
+        "invocations_planned": 1,
+        "assignment_basis": "human-approved clean assignment from output/domain_reason_assignment_e2e_dry_run.json; eligible-pending-human-approval, COI none",
+        "supporting_evidence": "ADMITTED LONGCTX-002/TOOL-SELECT-002/IF-JA-001: 5 pass, 0 fail, level moderate",
+        "conflict_of_interest": {
+          "severity": "none",
+          "same_model": false,
+          "same_family": false,
+          "same_provider": false,
+          "self_review": false
+        },
+        "evidence_kind": "AI review evidence (recommendation-only)",
+        "evidence_schema": "schemas/AI_REVIEW_EVIDENCE_SCHEMA.json"
+      },
+      {
+        "reviewer_role": "adversarial-reviewer",
+        "reviewer_runtime_id": "xai-grok-4-6",
+        "runtime_ref": "xai/grok-4.6",
+        "provider": "xai-oauth",
+        "model_family": "grok-4",
+        "invocations_planned": 1,
+        "assignment_basis": "human-approved clean assignment from output/domain_reason_assignment_e2e_dry_run.json; eligible-pending-human-approval, COI none",
+        "supporting_evidence": "ADMITTED STRUCT-JSON-001/LONGCTX-002/IF-JA-001: 5 pass, 0 fail, level moderate",
+        "conflict_of_interest": {
+          "severity": "none",
+          "same_model": false,
+          "same_family": false,
+          "same_provider": false,
+          "self_review": false
+        },
+        "evidence_kind": "AI review evidence (recommendation-only)",
+        "evidence_schema": "schemas/AI_REVIEW_EVIDENCE_SCHEMA.json"
+      }
+    ],
+    "invocation_plan": {
+      "candidate_invocations": 1,
+      "reviewer_invocations": 3,
+      "total_provider_invocations_if_executed": 4,
+      "invocations_performed_by_this_proposal": 0,
+      "local_only_steps": ["sealed blind packaging", "aggregation (deterministic, no model call)"]
+    }
+  },
+  "runtime_identity_verification": {
+    "required": true,
+    "candidate_expected_runtime_ref": "openai/gpt-5.3-codex-spark",
+    "reviewer_expected_runtime_ref": "xai/grok-4.6",
+    "evidence_block": "MODEL_EVALUATION_EVIDENCE_SCHEMA execution block + AI_REVIEW_EVIDENCE_SCHEMA reviewer_runtime_id/provider/model_family",
+    "mismatch_action": "halt canary as IDENTITY_MISMATCH; record evidence; no fallback; no retry without new human approval"
+  },
+  "blindness": {
+    "candidate_response_handling": "Live candidate response is assigned a sealed anonymous Response ID (e.g. Response A of a fresh single-item canary blind package). Reviewers never receive registry_id, runtime_ref, provider, or model family.",
+    "reviewer_package_contains": "anonymized response(s) + role-specific rubric slice + output schema only",
+    "human_package_contains": "anonymized response(s) + aggregated findings (agreements/disagreements/critical_findings/unresolved_questions/evidence_references) only",
+    "withheld_until_scoring_complete": ["candidate registry_id/runtime_ref", "reviewer runtime_id/runtime_ref"],
+    "sealed_mappings": [
+      "response_id to candidate registry_id (sealed, control context only)",
+      "anonymous reviewer_id to reviewer runtime_id (sealed, control context only)"
+    ],
+    "single_item_note": "Minimal canary uses a single live blind item to avoid mixing live output with frozen fixtures in one scoring set."
+  },
+  "evidence_capture": {
+    "candidate_evidence": "output/model_evaluation/canary-live/<canary-id>/candidate/openai-gpt-5-3-codex-spark/DOMAIN-REASON-001.json (MODEL_EVALUATION_EVIDENCE_SCHEMA)",
+    "reviewer_evidence": "output/model_evaluation/canary-live/<canary-id>/reviews/<review_id>.json x3 (AI_REVIEW_EVIDENCE_SCHEMA, incl. conflict_of_interest, evidence_refs, confidence as reviewer certainty)",
+    "aggregation_artifact": "output/model_evaluation/canary-live/<canary-id>/aggregation.json (source_review_ids + transformation_type per finding; critical severity preserved with source trace)",
+    "human_input_artifact": "Human Blind Review package derived from aggregation artifact; no runtime identities"
+  },
+  "failure_handling": {
+    "reliability_categories": ["rate-limit", "provider-error", "timeout", "transport-error"],
+    "reliability_is_not_capability_fail": true,
+    "timeout_precedent": "LONGCTX-002 gpt-5.6-sol timeout recorded as NOT_EVALUATED reliability evidence, never converted to FAIL",
+    "candidate_failure_action": "halt canary as INCOMPLETE; record reliability evidence; no partial result acceptance; no substitution with another model",
+    "reviewer_failure_action": "block aggregation; escalate to human; no partial human blind review on incomplete triad"
+  },
+  "retry_policy": {
+    "automatic_retry": false,
+    "automatic_fallback": false,
+    "automatic_reviewer_substitution": false,
+    "retry_requires": "new human approval with explicit retry scope (attempt count, same runtime, same prompt version)",
+    "forbidden": [
+      "auto retry on timeout/provider-error/rate-limit",
+      "fallback to a different model for diversity or availability",
+      "substituting a failed reviewer with an evidence-risk or unevaluated runtime to fill the seat"
+    ]
+  },
+  "aggregation_conditions": {
+    "required_inputs": "3 valid schema-conformant reviews (specification + operational + adversarial) for the live blind response",
+    "allowed_outputs": ["agreements", "disagreements", "critical_findings", "unresolved_questions", "evidence_references"],
+    "forbidden_outputs": ["final pass/fail", "majority decision"],
+    "trace_requirements": ["source_review_ids per aggregated finding", "transformation_type in [verbatim, deduplicated, summarized, grouped, conflict-noted]", "source_severity and aggregated_severity"],
+    "critical_rule": "critical findings preserved at critical with source trace even if a single reviewer reported them; never outvoted",
+    "incomplete_triad": "aggregation BLOCKED; no human blind review started on partial findings"
+  },
+  "stop_points": {
+    "this_proposal_stops": "after writing this proposal artifact; zero invocations performed",
+    "if_live_execution_is_later_approved": "execute 1 candidate + 3 reviewer invocations, then STOP after the aggregation artifact and before Human Blind Review; human scoring/decision is a separate step with identities still sealed"
+  },
+  "no_changes": {
+    "registry_changes": false,
+    "profile_changes": false,
+    "agent_changes": false,
+    "automatic_fallback": false,
+    "automatic_reviewer_substitution": false
+  },
+  "readiness": "LIVE_EXECUTION_REQUIRES_HUMAN_APPROVAL"
+}
