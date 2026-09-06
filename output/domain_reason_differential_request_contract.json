@@ -1,0 +1,10 @@
+{
+  "contract_id": "differential-minimal-text-request-v1",
+  "purpose": "Observe text capture on the same Spark runtime path; NOT a DOMAIN reasoning or instruction-following capability test",
+  "system": "Isolated evaluation runtime. Follow the user message exactly. Do not call tools.",
+  "prompt": "Reply with exactly this word and nothing else: PING-REPLY-OK",
+  "expected_shape": "a single short literal text reply; content match is NOT evaluated, only capture into top.parts",
+  "forbidden_demands": ["JSON", "Markdown", "tool use", "DOMAIN reasoning"],
+  "evaluation_of_content": false,
+  "frozen_at": "2026-09-06T00:00:00+09:00"
+}

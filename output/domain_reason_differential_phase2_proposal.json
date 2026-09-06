@@ -1,0 +1,69 @@
+{
+  "proposal_id": "domain-reason-differential-phase2-proposal-20260906",
+  "mode": "proposal-only",
+  "basis": {
+    "phase_1_review_ref": "output/domain_reason_differential_review.json",
+    "phase_1_result": "EMPTY_TOP_PARTS with minimal request on spark path (differential-20260906T110251Z)"
+  },
+  "purpose": "Compare response shape of the unchanged differential-minimal-text-request-v1 on a Control Model; model is the single varied variable",
+  "control_model_first_choice": {
+    "registry_id": "openai-gpt-5-6-sol",
+    "runtime_ref": "openai/gpt-5.6-sol",
+    "registry_status": "discovered",
+    "executability": "confirmed from repository evidence (no live check performed)",
+    "selection_reasons": [
+      "same provider (openai-oauth) as spark, so provider is held constant",
+      "model is the single varied variable",
+      "past ADMITTED PASS text-capture record via the OpenCode path (IF-JA-001, STRUCT-JSON-001)"
+    ]
+  },
+  "unavailability_policy": "no automatic substitution to another model; human escalation in-proposal",
+  "fixed_conditions": {
+    "provider": "openai-oauth",
+    "opencode_runtime_path": "same adapter session/message path",
+    "agent": "general",
+    "system": "differential-minimal-text-request-v1 system string",
+    "request_contract": "differential-minimal-text-request-v1 unchanged",
+    "observability_instrumentation": "execution.observability with top_parts_length and parts_inventory",
+    "validation_classification_method": "pre-fixed TEXT_CAPTURED/EMPTY_TOP_PARTS/NON_TEXT_TOP_PARTS/INDETERMINATE"
+  },
+  "changed_variable": {
+    "model": "openai/gpt-5.3-codex-spark -> openai/gpt-5.6-sol"
+  },
+  "invocation_budget": {
+    "control_invocations": 1,
+    "spark_reinvocations": 0,
+    "reviewer_invocations": 0,
+    "total_maximum": 1,
+    "invocations_performed_by_this_proposal": 0,
+    "automatic_retry": false,
+    "fallback": false,
+    "substitution": false
+  },
+  "pre_classification": ["TEXT_CAPTURED", "EMPTY_TOP_PARTS", "NON_TEXT_TOP_PARTS", "INDETERMINATE"],
+  "comparison_interpretation_prefixed": {
+    "control_TEXT_CAPTURED": "observe response-shape difference accompanying the model change under identical provider/runtime/request conditions; do NOT assert spark model failure",
+    "control_EMPTY_TOP_PARTS": "evidence weakening the spark-specific hypothesis",
+    "other": "classify within observable range; INDETERMINATE if unclear"
+  },
+  "evidence_discipline": {
+    "spark_domain_capability": "NOT_EVALUATED",
+    "no_capability_evaluation": true
+  },
+  "scope_exclusions": [
+    "provider invocation itself",
+    "spark re-execution",
+    "control model execution itself",
+    "retry",
+    "fallback",
+    "substitution",
+    "reviewer invocation",
+    "extractor change",
+    "schema change",
+    "observability change",
+    "capability reassessment",
+    "Registry/Profile/Agent change"
+  ],
+  "stop_point": "STOP after proposal and validation evidence are saved",
+  "readiness": "DIFFERENTIAL_DIAGNOSIS_PHASE_2_REQUIRES_HUMAN_APPROVAL"
+}

@@ -1,0 +1,52 @@
+{
+  "diagnostic_id": "diagnostic-20260906T030615Z",
+  "model_id": "openai/gpt-5.3-codex-spark",
+  "test_case_id": "DOMAIN-REASON-001",
+  "prompt_version": "domain-reason-001-v1",
+  "evaluated_at": "2026-09-06T03:06:39+00:00",
+  "identity": {
+    "requested_provider": "openai",
+    "requested_model_id": "openai/gpt-5.3-codex-spark",
+    "executed_provider": "openai",
+    "executed_model_id": "openai/gpt-5.3-codex-spark",
+    "identity_evidence_source": "opencode.assistant_message.metadata",
+    "identity_verified": true,
+    "execution_status": "completed",
+    "evaluation_disposition": "capability",
+    "capability_evidence_admissible": true,
+    "capability_outcome": "not-evaluated",
+    "runtime_reliability_outcome": "available"
+  },
+  "raw_text": "",
+  "observability": {
+    "http_status": 200,
+    "body_envelope_type": "dict",
+    "body_top_level_keys": [
+      "info",
+      "parts"
+    ],
+    "text_location_detection": [
+      "none"
+    ],
+    "extraction_path_used": "top.parts",
+    "text_part_count": 0,
+    "extracted_text_length": 0,
+    "top_parts_length": 0,
+    "parts_inventory": []
+  },
+  "validator": {
+    "outcome": "fail",
+    "errors": [
+      "invalid JSON: Expecting value: line 1 column 1 (char 0)"
+    ],
+    "human_review_required": false
+  },
+  "sections_ok": false,
+  "classification": {
+    "class": "EMPTY_TOP_PARTS",
+    "basis": "2xx dict, top.parts present and empty; no claim the model generated nothing"
+  },
+  "diff_vs_past_runs": null,
+  "spark_domain_capability": "NOT_EVALUATED",
+  "capability_reassessment": false
+}

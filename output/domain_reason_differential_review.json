@@ -1,0 +1,13 @@
+{
+  "review_id": "domain-reason-differential-review-20260906",
+  "differential_ref": "output/model_evaluation/differential/differential-20260906T110251Z/candidate.json",
+  "differential_approval_ref": "output/domain_reason_differential_diagnosis_approval.json",
+  "decision": "ACCEPT_EMPTY_TOP_PARTS_MINIMAL_REQUEST",
+  "accepted_observation": "同一Spark runtime pathにおいてminimal deterministic text requestでもtop-level parts=[]を観測した",
+  "assessment_scope": "DOMAIN request固有の複雑さがempty responseの必要条件ではないことまで",
+  "explicitly_not_asserted": ["Model failure", "Provider failure", "runtime failure"],
+  "reviewed_by_actor": "human:y_sugawara",
+  "reviewed_at": "2026-09-06T00:00:00+09:00",
+  "spark_domain_capability": "NOT_EVALUATED",
+  "capability_change": false
+}

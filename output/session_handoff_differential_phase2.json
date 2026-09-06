@@ -1,0 +1,53 @@
+{
+  "handoff_id": "session-handoff-differential-phase2-20260906",
+  "purpose": "Next session restores to the Differential Diagnosis Phase 2 human-approval point from the repository alone, without conversation history",
+  "previous_full_checkpoint": "cf5a5d76f97b5e42bca568165f4180732e344e4c",
+  "current_state": {
+    "observability_part_inventory": "ACCEPTED / COMPLETE",
+    "diagnostic_canary": {"classification": "EMPTY_TOP_PARTS", "top_parts_length": 0, "parts_inventory": []},
+    "diagnostic_human_review": "ACCEPT_EMPTY_TOP_PARTS_OBSERVATION",
+    "differential_phase_1": {"candidate": "openai/gpt-5.3-codex-spark", "request_contract": "differential-minimal-text-request-v1", "result": "EMPTY_TOP_PARTS", "provider_invocations": 1, "retry_fallback": "none"},
+    "differential_phase_1_human_review": "ACCEPT_EMPTY_TOP_PARTS_MINIMAL_REQUEST",
+    "current_assessment": "DOMAIN request complexity is not a necessary condition for empty response; model/provider/runtime failure undetermined; spark DOMAIN capability = NOT_EVALUATED",
+    "differential_phase_2": {"proposal": "COMPLETE", "validation": "PASS", "execution": "NOT STARTED", "provider_invocations": 0},
+    "proposed_control": "openai/gpt-5.6-sol",
+    "phase_2_experimental_design": {
+      "fixed": ["provider", "runtime path", "agent", "system", "request contract", "observability", "classification method"],
+      "changed_variable": "model only"
+    },
+    "phase_2_budget": {"control_invocation_max": 1, "spark_invocation": 0, "reviewer_invocation": 0, "retry_fallback_substitution": "disabled"},
+    "current_gate": "DIFFERENTIAL_DIAGNOSIS_PHASE_2_REQUIRES_HUMAN_APPROVAL"
+  },
+  "evidence_references": [
+    "output/model_evaluation/diagnostic/diagnostic-20260906T030615Z/candidate.json",
+    "output/domain_reason_diagnostic_review.json",
+    "output/model_evaluation/differential/differential-20260906T110251Z/candidate.json",
+    "output/domain_reason_differential_review.json",
+    "output/domain_reason_differential_phase2_proposal.json",
+    "output/domain_reason_differential_phase2_validation.json"
+  ],
+  "phase_2_execution_prerequisites": [
+    "output/domain_reason_differential_diagnosis_approval.json",
+    "output/domain_reason_differential_request_contract.json",
+    "scripts/execute_domain_reason_differential.py"
+  ],
+  "next_session_entry_point": [
+    "Read this Session Handoff Checkpoint",
+    "Confirm the Phase 2 proposal and validation",
+    "Human decides whether to approve Phase 2 execution",
+    "Only if approved, run the Control Model 1 invocation",
+    "STOP after evidence is saved"
+  ],
+  "phase_2_not_executed_this_session": true,
+  "governance_state": {
+    "spark_domain_capability": "NOT_EVALUATED",
+    "model_registry": "unchanged",
+    "model_profile": "unchanged",
+    "agent_configuration": "unchanged",
+    "reviewer_state": "unchanged",
+    "automatic_fallback": "disabled",
+    "human_approval": "required"
+  },
+  "provider_invocations_this_session": 0,
+  "phase_2_execution": "NOT STARTED"
+}

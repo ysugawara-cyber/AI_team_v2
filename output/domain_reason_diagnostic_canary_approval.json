@@ -1,0 +1,43 @@
+{
+  "approval_id": "domain-reason-diagnostic-canary-approval-20260905",
+  "proposal_ref": "output/domain_reason_diagnostic_canary_proposal.json",
+  "proposal_id": "domain-reason-diagnostic-canary-proposal-20260905",
+  "validation_ref": "output/domain_reason_diagnostic_canary_validation.json",
+  "decision": "APPROVE_DIAGNOSTIC_CANARY",
+  "approved_by_actor": "human:y_sugawara",
+  "approved_at": "2026-09-05T00:00:00+09:00",
+  "approved_scope": {
+    "candidate": {
+      "registry_id": "openai-gpt-5-3-codex-spark",
+      "runtime_ref": "openai/gpt-5.3-codex-spark",
+      "test_case_id": "DOMAIN-REASON-001",
+      "prompt_version": "domain-reason-001-v1",
+      "count": 1
+    },
+    "steps": ["runtime identity verification", "execution.observability capture", "candidate evidence validation", "pre-fixed classification"],
+    "max_provider_invocations": 1
+  },
+  "purpose": "Response-Part Shape diagnosis only; NOT a capability reassessment",
+  "classification_ruleset": ["EMPTY_TOP_PARTS", "NON_TEXT_TOP_PARTS", "TEXT_CAPTURED", "INDETERMINATE"],
+  "spark_domain_capability": "NOT_EVALUATED",
+  "explicitly_not_approved": [
+    "reviewer invocation",
+    "additional retry",
+    "fallback",
+    "substitution",
+    "extractor change",
+    "extraction fallback",
+    "schema change",
+    "observability change",
+    "additional candidate",
+    "capability reassessment",
+    "Registry changes",
+    "Profile changes",
+    "Agent changes",
+    "Human Blind Review",
+    "full DOMAIN evaluation"
+  ],
+  "failure_policy": "record as evidence and STOP; no automatic retry, repair, or alternative execution",
+  "stop_point": "STOP after 1 invocation whether success or failure",
+  "provider_invocations_approved": 1
+}

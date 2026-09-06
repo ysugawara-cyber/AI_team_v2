@@ -1,0 +1,16 @@
+{
+  "review_id": "domain-reason-diagnostic-review-20260906",
+  "diagnostic_ref": "output/model_evaluation/diagnostic/diagnostic-20260906T030615Z/candidate.json",
+  "diagnostic_approval_ref": "output/domain_reason_diagnostic_canary_approval.json",
+  "decision": "ACCEPT_EMPTY_TOP_PARTS_OBSERVATION",
+  "accepted_observation": "当該runでOpenCode response envelopeのtop-level parts配列が空であったことを確認",
+  "explicitly_not_asserted": "Model/Providerが何も生成しなかった",
+  "classification_accepted": {
+    "class": "EMPTY_TOP_PARTS",
+    "rule_source": "output/domain_reason_diagnostic_canary_proposal.json"
+  },
+  "reviewed_by_actor": "human:y_sugawara",
+  "reviewed_at": "2026-09-06T00:00:00+09:00",
+  "spark_domain_capability": "NOT_EVALUATED",
+  "capability_change": false
+}

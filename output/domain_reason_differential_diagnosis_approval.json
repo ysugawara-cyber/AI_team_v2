@@ -1,0 +1,39 @@
+{
+  "approval_id": "domain-reason-differential-diagnosis-approval-20260906",
+  "proposal_ref": "output/domain_reason_differential_diagnosis_proposal.json",
+  "proposal_id": "domain-reason-differential-diagnosis-proposal-20260906",
+  "validation_ref": "output/domain_reason_differential_diagnosis_validation.json",
+  "decision": "APPROVE_DIFFERENTIAL_DIAGNOSIS_PHASE_1",
+  "approved_by_actor": "human:y_sugawara",
+  "approved_at": "2026-09-06T00:00:00+09:00",
+  "approved_scope": {
+    "candidate": {
+      "registry_id": "openai-gpt-5-3-codex-spark",
+      "runtime_ref": "openai/gpt-5.3-codex-spark",
+      "request_contract_ref": "output/domain_reason_differential_request_contract.json",
+      "count": 1
+    },
+    "held_constant": ["model", "provider", "runtime path", "agent", "system posture", "observability instrumentation"],
+    "varied_variable": "Prompt/Request condition only",
+    "max_provider_invocations": 1
+  },
+  "purpose": "Observe whether a simple text response is captured in top.parts on the same Spark runtime path; NOT capability evaluation",
+  "classification_ruleset": ["TEXT_CAPTURED", "EMPTY_TOP_PARTS", "NON_TEXT_TOP_PARTS", "INDETERMINATE"],
+  "spark_domain_capability": "NOT_EVALUATED",
+  "explicitly_not_approved": [
+    "reviewer invocation",
+    "additional retry",
+    "fallback",
+    "substitution",
+    "control model execution",
+    "extractor change",
+    "schema change",
+    "observability change",
+    "capability reassessment",
+    "Registry changes",
+    "Profile changes",
+    "Agent changes"
+  ],
+  "stop_point": "STOP after evidence and diagnostic result are saved, success or failure; never auto-run the next phase",
+  "provider_invocations_approved": 1
+}
